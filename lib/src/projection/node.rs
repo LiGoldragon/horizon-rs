@@ -1,6 +1,6 @@
 //! The nodes of a cluster: catalogued by name, validated, and projected.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use datom_codec::Decimating;
 
@@ -29,6 +29,19 @@ impl NodeCatalogue for [NodeDefinition] {
             }
         }
         Ok(nodes)
+    }
+}
+
+/// Host dependencies include the primary host and each alternative.
+trait ClusterHosts {
+    fn hosts(&self) -> impl Iterator<Item = &str>;
+}
+
+impl ClusterHosts for Cluster_Data {
+    fn hosts(&self) -> impl Iterator<Item = &str> {
+        std::iter::once(&self.node_name)
+            .chain(&self.node_name_vector)
+            .map(String::as_str)
     }
 }
 
@@ -69,14 +82,12 @@ impl NodeGraph for NodeDefinitions {
                 VirtualMachineHost::Cluster(cluster) => cluster,
             },
         };
-        let mut hosts = vec![cluster.node_name.clone()];
-        hosts.extend(cluster.node_name_vector.iter().cloned());
         let mut host_architecture = None;
-        for host in hosts {
-            let Some(host_definition) = self.get(&host) else {
+        for host in cluster.hosts() {
+            let Some(host_definition) = self.get(host) else {
                 return Err(Error::UnknownVmHost {
                     node: name.to_owned(),
-                    host,
+                    host: host.to_owned(),
                 });
             };
             let observed = match &host_definition.machine_definition {
@@ -117,6 +128,42 @@ impl NodeGraph for NodeDefinitions {
     fn validate_machines(&self) -> Result<(), Error> {
         for name in self.keys() {
             self.architecture(name)?;
+        }
+
+        // Architecture inference is deliberately one hop. Host dependencies,
+        // however, must be acyclic even when every VM declares its architecture.
+        enum Visit<'a> {
+            Enter(&'a str),
+            Leave(&'a str),
+        }
+        let mut active = BTreeSet::new();
+        let mut complete = BTreeSet::new();
+        let mut visits = Vec::new();
+        for name in self.keys() {
+            visits.push(Visit::Enter(name));
+            while let Some(visit) = visits.pop() {
+                match visit {
+                    Visit::Enter(name) => {
+                        if complete.contains(name) {
+                            continue;
+                        }
+                        if !active.insert(name) {
+                            return Err(Error::VmHostCycle(name.to_owned()));
+                        }
+                        visits.push(Visit::Leave(name));
+                        if let MachineDefinition::VirtualMachine(vm) =
+                            &self[name].machine_definition
+                            && let VirtualMachineHost::Cluster(cluster) = &vm.virtual_machine_host
+                        {
+                            visits.extend(cluster.hosts().map(Visit::Enter));
+                        }
+                    }
+                    Visit::Leave(name) => {
+                        active.remove(name);
+                        complete.insert(name);
+                    }
+                }
+            }
         }
         Ok(())
     }
@@ -262,7 +309,7 @@ impl MachineProjection for MachineDefinition {
                 Ok(Machine {
                     kind: "VirtualMachine".into(),
                     architecture,
-                    host,
+                    host: host.to_owned(),
                     additional_hosts,
                     user,
                     disk_gib: data.integer_option,

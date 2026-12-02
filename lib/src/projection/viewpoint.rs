@@ -118,7 +118,13 @@ impl NodeDeriving for Node {
             supported_features: if self.behaves_as.edge {
                 Vec::new()
             } else {
-                vec!["big-parallel".into(), "kvm".into()]
+                let mut features = vec!["big-parallel".into()];
+                if !self.capabilities.iter().any(|capability| {
+                    matches!(capability, Capability::VmHost { kvm, .. } if kvm == KvmAvailability::Absent.name())
+                }) {
+                    features.push("kvm".into());
+                }
+                features
             },
             system: self.system.clone(),
             max_jobs: self.max_jobs,

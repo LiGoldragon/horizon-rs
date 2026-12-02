@@ -228,7 +228,7 @@ dependencies = [
 
 [[package]]
 name = "horizon-lib"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "datom-codec",
  "ethos-zero",

@@ -42,7 +42,7 @@
           commonArgs = {
             inherit src;
             strictDeps = true;
-            version = "0.20.0";
+            version = "0.20.1";
           };
           cargoArtifacts = craneLib.buildDepsOnly commonArgs;
         in

@@ -953,3 +953,94 @@ fn git_server_capability_names_the_cluster_git_domain_on_a_qualified_node() {
         }
     }
 }
+
+fn declared_vm(name: &str, primary: &str, alternatives: &[&str]) -> NodeDefinition {
+    let mut vm = local_vm();
+    vm.node_name = text(name);
+    let MachineDefinition::VirtualMachine(machine) = &mut vm.machine_definition else {
+        unreachable!("local VM fixture");
+    };
+    machine.virtual_machine_host = VirtualMachineHost::Cluster(Cluster_Data {
+        node_name: text(primary),
+        node_name_vector: alternatives.iter().map(|name| text(name)).collect(),
+        user_name_option: None,
+        architecture_option: Some(Architecture::X86_64),
+    });
+    vm
+}
+
+#[test]
+fn declared_architectures_do_not_hide_vm_host_cycles() {
+    for (label, nodes) in [
+        ("self", vec![declared_vm("a", "a", &[])]),
+        (
+            "mutual",
+            vec![declared_vm("a", "b", &[]), declared_vm("b", "a", &[])],
+        ),
+        (
+            "alternate",
+            vec![
+                installation(),
+                declared_vm("a", "zeus", &["b"]),
+                declared_vm("b", "zeus", &["a"]),
+            ],
+        ),
+    ] {
+        assert!(
+            matches!(
+                definition(vec![], nodes).resolve(),
+                Err(Error::VmHostCycle(_))
+            ),
+            "{label}"
+        );
+    }
+}
+
+#[test]
+fn vm_host_paths_can_converge_without_a_cycle() {
+    let nodes = vec![
+        installation(),
+        declared_vm("a", "zeus", &[]),
+        declared_vm("b", "zeus", &[]),
+        declared_vm("c", "a", &["b"]),
+    ];
+    definition(vec![], nodes)
+        .resolve()
+        .expect("two paths to the same physical host");
+}
+
+#[test]
+fn builder_features_respect_explicit_kvm_unavailability() {
+    for (kvm, edge, expect_kvm) in [
+        (Some(KvmAvailability::Absent), false, false),
+        (Some(KvmAvailability::Available), false, true),
+        (None, false, true),
+        (Some(KvmAvailability::Available), true, false),
+    ] {
+        let mut builder = installation();
+        builder.capabilities = vec![
+            NodeCapability::Center(NoSettings {}),
+            NodeCapability::NixBuilder(None),
+        ];
+        if edge {
+            builder
+                .capabilities
+                .push(NodeCapability::Edge(NoSettings {}));
+        }
+        if let Some(kvm_availability) = kvm {
+            builder
+                .capabilities
+                .push(NodeCapability::VmHost(VmHost_Data {
+                    tap_subnet: text("169.254.100.0/22"),
+                    kvm_availability,
+                    integer_option: None,
+                }));
+        }
+        let client = definition(vec![text("live-install-minimal")], vec![builder])
+            .project("live-install-minimal")
+            .expect("client projects");
+        let features = &client.node.builder_configs[0].supported_features;
+        assert_eq!(features.iter().any(|f| f == "kvm"), expect_kvm);
+        assert_eq!(features.iter().any(|f| f == "big-parallel"), !edge);
+    }
+}
