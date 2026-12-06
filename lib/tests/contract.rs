@@ -1024,6 +1024,72 @@ fn battery_policy_requires_one_strictly_descending_bounded_record() {
 }
 
 #[test]
+fn headroom_projects_the_authored_watermarks_only_on_the_configured_node() {
+    let mut source = definition(vec![text("live-install")], vec![installation()]);
+    let absent = source.project("live-install").expect("absent policy");
+    assert!(absent.node.headroom.is_none());
+    let absent = serde_json::to_value(absent).expect("projected JSON without headroom");
+    assert!(absent["node"].get("headroom").is_none());
+
+    source.horizon_configuration.generic_nodes[0]
+        .capabilities
+        .push(NodeCapability::Headroom(Headroom {
+            low_watermark: 8,
+            high_watermark: 21,
+        }));
+    let decoded = HorizonDefinition::decode(&encode(&source)).expect("authored Datom");
+    assert_eq!(decoded, source);
+    let result = decoded.project("live-install").expect("configured policy");
+    let configured = serde_json::to_value(result).expect("projected JSON with headroom");
+    assert_eq!(
+        configured["node"]["headroom"],
+        serde_json::json!({"low": 8, "high": 21})
+    );
+    assert!(
+        configured["node"]["capabilities"]
+            .as_array()
+            .expect("capabilities")
+            .contains(&serde_json::json!({"kind": "headroom", "low": 8, "high": 21}))
+    );
+    let unaffected = decoded.project("zeus").expect("other node's projection");
+    assert!(unaffected.node.headroom.is_none());
+}
+
+#[test]
+fn headroom_refuses_zero_negative_unordered_and_duplicate_policies() {
+    let node = minimal_live();
+    let name = node.node_name.clone();
+    for watermarks in [
+        vec![(0, 21)],
+        vec![(-1, 21)],
+        vec![(21, 21)],
+        vec![(21, 8)],
+        vec![(8, 21), (9, 31)],
+    ] {
+        let mut node = node.clone();
+        node.capabilities.extend(watermarks.into_iter().map(
+            |(low_watermark, high_watermark)| {
+                NodeCapability::Headroom(Headroom {
+                    low_watermark,
+                    high_watermark,
+                })
+            },
+        ));
+        let source = definition(vec![], vec![node]);
+        assert!(matches!(
+            source.horizon_configuration.compose(source.cluster_definition),
+            Err(Error::InvalidHeadroom { node }) if node == name
+        ));
+    }
+    let mut node = node;
+    node.capabilities.push(NodeCapability::Headroom(Headroom {
+        low_watermark: 1,
+        high_watermark: i64::MAX,
+    }));
+    assert!(definition(vec![], vec![node]).project(&name).is_ok());
+}
+
+#[test]
 fn user_synchronization_round_trips_and_projects() {
     let mut source = definition(vec![text("live-install")], vec![installation()]);
     let user = &mut source.cluster_definition.users[0];

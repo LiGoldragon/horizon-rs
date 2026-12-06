@@ -72,6 +72,7 @@ impl Projecting for HorizonDefinition {
                 return Err(Error::NodeCollision(name));
             }
         }
+        nodes.validate_headroom()?;
         let trust = &self.cluster_definition.cluster_trust;
         nodes.retain(|name, definition| {
             !matches!(

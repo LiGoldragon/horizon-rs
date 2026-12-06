@@ -24,6 +24,17 @@ impl Projection for BatteryPowerPolicy {
     }
 }
 
+impl Projection for Headroom {
+    type View = HeadroomView;
+
+    fn project(&self) -> HeadroomView {
+        HeadroomView {
+            low: self.low_watermark,
+            high: self.high_watermark,
+        }
+    }
+}
+
 impl Projection for DiskLayout {
     type View = Disk;
 
@@ -209,6 +220,7 @@ impl Projection for NodeCapability {
                     interface: interface.clone(),
                 }
             }
+            NodeCapability::Headroom(policy) => Capability::Headroom(policy.project()),
         }
     }
 }

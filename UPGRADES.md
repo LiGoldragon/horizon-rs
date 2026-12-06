@@ -1,3 +1,19 @@
+# 0.22.0 — declare a node's collection headroom
+
+`Headroom.{ Low High }` is optional. Both watermarks are in GiB and each node
+may name one pair with `0 < Low < High`. The selected node exposes
+`node.headroom` as `{ low, high }` and includes the capability in
+`node.capabilities`. An absent declaration emits neither and sets no policy.
+The data, not Horizon, supplies the two watermarks.
+
+Headroom is appended to the authored `NodeCapability` enum. Its payload fits
+the existing archive footprint and preserves the earlier discriminants.
+Updated readers can still read the previous authored archives; older readers
+cannot read a definition containing Headroom. The portable **projected**
+`Node` archive has a new field and must be regenerated from the authored
+definition. This is not a converter for Lojix rows or for unknown writers.
+The explicit 0.19/0.20 standalone conversions remain available.
+
 # 0.21.1 — convert known standalone Horizon artifacts
 
 `horizon_lib::artifacts` converts complete definitions from the exact

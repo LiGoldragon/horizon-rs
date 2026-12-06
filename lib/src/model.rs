@@ -63,6 +63,17 @@ pub struct Node {
     pub admin_ssh_public_keys: Vec<String>,
     pub image_exchange_public_keys: Vec<String>,
     pub fixed_location: Option<FixedLocationView>,
+    /// Authored free-space watermarks. No policy is projected when absent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub headroom: Option<HeadroomView>,
+}
+
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
+pub struct HeadroomView {
+    /// Start collecting below this many GiB of free space.
+    pub low: i64,
+    /// Aim to recover this many GiB of free space.
+    pub high: i64,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
@@ -297,6 +308,7 @@ pub enum Capability {
     PreferredWiredInternet {
         interface: String,
     },
+    Headroom(HeadroomView),
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]

@@ -49,6 +49,9 @@ pub(crate) trait NodeGraph {
     /// Refuses duplicate policies or percentages outside their strict descending range.
     fn validate_battery_power_policies(&self) -> Result<(), Error>;
 
+    /// Refuses duplicate or nonpositive/nonascending free-space watermarks.
+    fn validate_headroom(&self) -> Result<(), Error>;
+
     fn validate_router_usb_parent_power_on(&self) -> Result<(), Error>;
     fn validate_preferred_wired_internet(&self) -> Result<(), Error>;
     fn valid_lower_hex_word(value: &str) -> bool;
@@ -161,6 +164,26 @@ impl NodeGraph for NodeDefinitions {
                 {
                     return Err(Error::InvalidBatteryPowerPolicy { node: name.clone() });
                 }
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_headroom(&self) -> Result<(), Error> {
+        for (name, node) in self {
+            let mut policies = node
+                .capabilities
+                .iter()
+                .filter_map(|capability| match capability {
+                    NodeCapability::Headroom(policy) => Some(policy),
+                    _ => None,
+                });
+            if let Some(policy) = policies.next()
+                && (policies.next().is_some()
+                    || policy.low_watermark <= 0
+                    || policy.low_watermark >= policy.high_watermark)
+            {
+                return Err(Error::InvalidHeadroom { node: name.clone() });
             }
         }
         Ok(())
@@ -334,6 +357,12 @@ impl NodeProjection for NodeDefinition {
         let installation_disks = installation
             .as_ref()
             .map_or_else(Vec::new, |value| value.disks.clone());
+        let capabilities: Vec<Capability> =
+            self.capabilities.iter().map(Projection::project).collect();
+        let headroom = capabilities.iter().find_map(|capability| match capability {
+            Capability::Headroom(policy) => Some(policy.clone()),
+            _ => None,
+        });
         Ok(Node {
             name: self.node_name.clone(),
             is_live: installation.is_none(),
@@ -359,7 +388,7 @@ impl NodeProjection for NodeDefinition {
             machine: self.machine_definition.project_in(&self.node_name, nodes)?,
             network: self.node_network.project(),
             keys: self.node_keys.project(),
-            capabilities: self.capabilities.iter().map(Projection::project).collect(),
+            capabilities,
             criome_domain_name: String::new(),
             system: String::new(),
             max_jobs: 0,
@@ -408,6 +437,7 @@ impl NodeProjection for NodeDefinition {
                     altitude: value.third_decimal.float(),
                     accuracy: value.fourth_decimal.float(),
                 }),
+            headroom,
         })
     }
 }

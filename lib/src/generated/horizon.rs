@@ -428,6 +428,19 @@ pub struct BatteryPowerPolicy {
     pub critical_power_action: CriticalPowerAction,
 }
 #[rustfmt::skip]
+pub type Gibibytes = i64;
+#[rustfmt::skip]
+pub type LowWatermark = Gibibytes;
+#[rustfmt::skip]
+pub type HighWatermark = Gibibytes;
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+pub struct Headroom {
+    pub low_watermark: LowWatermark,
+    pub high_watermark: HighWatermark,
+}
+#[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
 pub struct RouterUsbParentPowerIdentity {
@@ -499,6 +512,7 @@ pub enum NodeCapability {
     GitServer(NoSettings),
     RouterUsbParentPowerOn(std::vec::Vec<RouterUsbParentPowerIdentity>),
     PreferredWiredInternet(Interface),
+    Headroom(Headroom),
 }
 #[rustfmt::skip]
 pub type Capabilities = std::vec::Vec<NodeCapability>;

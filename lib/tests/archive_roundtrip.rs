@@ -75,3 +75,18 @@ fn wired_repair_capabilities_round_trip_without_enlarging_main_archive_layout() 
         assert_eq!(restored, capability);
     }
 }
+
+#[test]
+fn headroom_appends_to_the_existing_archived_capability_layout() {
+    assert_eq!(std::mem::size_of::<ArchivedNodeCapability>(), 26);
+    assert_eq!(std::mem::align_of::<ArchivedNodeCapability>(), 1);
+
+    let capability = NodeCapability::Headroom(Headroom {
+        low_watermark: 8,
+        high_watermark: 21,
+    });
+    let bytes = rkyv::to_bytes::<rkyv::rancor::Error>(&capability).expect("archive Headroom");
+    let restored =
+        rkyv::from_bytes::<NodeCapability, rkyv::rancor::Error>(&bytes).expect("read Headroom");
+    assert_eq!(restored, capability);
+}
