@@ -31,6 +31,7 @@ pub struct Node {
     pub online: Option<bool>,
     pub keyboard: String,
     pub compressed_swap_memory_percent: Option<i64>,
+    pub battery_power_policy: Option<BatteryPowerPolicyView>,
     pub machine: Machine,
     pub network: Network,
     pub keys: Keys,
@@ -62,6 +63,15 @@ pub struct Node {
     pub admin_ssh_public_keys: Vec<String>,
     pub image_exchange_public_keys: Vec<String>,
     pub fixed_location: Option<FixedLocationView>,
+}
+
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatteryPowerPolicyView {
+    pub low: i64,
+    pub critical: i64,
+    pub action: i64,
+    pub critical_power_action: String,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
@@ -210,6 +220,7 @@ pub struct YggdrasilKeyView {
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Capability {
+    BatteryPowerPolicy(BatteryPowerPolicyView),
     Graphical,
     Center,
     LargeAi,
@@ -274,10 +285,15 @@ pub enum Capability {
     /// The cluster's Git server: serves Git over SSH, and
     /// `git.<cluster>.<suffix>` resolves to this node.
     GitServer,
+    /// Keep runtime power enabled for one exactly identified physical USB
+    /// parent on a router. Every string has passed Horizon's canonical value
+    /// validation before it reaches a consumer.
     #[serde(rename_all = "camelCase")]
     RouterUsbParentPowerOn {
         devices: Vec<RouterUsbParentPowerIdentityView>,
     },
+    /// Prefer this wired interface for default Internet routes and default
+    /// DNS while retaining other active links as management and fallback.
     PreferredWiredInternet {
         interface: String,
     },
@@ -313,6 +329,7 @@ pub struct User {
     pub github_id: Option<String>,
     pub fast_repeat: Option<bool>,
     pub public_keys: Vec<UserPubKeyView>,
+    pub synchronizations: Vec<SynchronizationView>,
     pub editor: Option<String>,
     pub text_size: Option<String>,
     pub has_public_key: bool,
@@ -333,6 +350,14 @@ pub struct User {
     pub ssh_public_key: Option<String>,
     pub extra_groups: Vec<String>,
     pub enable_linger: bool,
+}
+
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SynchronizationView {
+    pub master: String,
+    pub replica: String,
+    pub tree: String,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]

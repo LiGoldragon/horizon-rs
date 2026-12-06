@@ -229,6 +229,7 @@ fn definition(selected: Vec<String>, local_nodes: Vec<NodeDefinition>) -> Horizo
                 }],
                 editor_option: Some(Editor::Emacs),
                 text_size_option: Some(TextSize::Large),
+                synchronization_vector: vec![],
             }],
             domains: vec![DomainDefinition {
                 domain_name: text("goldragon.criome.net"),
@@ -951,5 +952,185 @@ fn git_server_capability_names_the_cluster_git_domain_on_a_qualified_node() {
                 "{case}"
             );
         }
+    }
+}
+
+#[test]
+fn battery_policy_projects_and_preserves_absence() {
+    let mut laptop = minimal_live();
+    let name = laptop.node_name.clone();
+    let absent = definition(vec![], vec![laptop.clone()])
+        .project(&name)
+        .unwrap();
+    assert!(absent.node.battery_power_policy.is_none());
+    laptop
+        .capabilities
+        .push(NodeCapability::BatteryPowerPolicy(BatteryPowerPolicy {
+            low: 20,
+            critical: 10,
+            action: 5,
+            critical_power_action: CriticalPowerAction::HybridSleep,
+        }));
+    let authored = definition(vec![], vec![laptop]);
+    let encoded = encode(&authored);
+    let decoded = HorizonDefinition::decode(&encoded).unwrap();
+    let projected = decoded.project(&name).unwrap();
+    let policy = serde_json::to_value(projected.node.battery_power_policy).unwrap();
+    assert_eq!(
+        policy,
+        serde_json::json!({"low":20,"critical":10,"action":5,"criticalPowerAction":"HybridSleep"})
+    );
+}
+
+#[test]
+fn battery_policy_requires_one_strictly_descending_bounded_record() {
+    for values in [
+        [101, 10, 5],
+        [20, 10, -1],
+        [20, 20, 5],
+        [20, 10, 10],
+        [5, 10, 20],
+    ] {
+        let mut laptop = minimal_live();
+        laptop
+            .capabilities
+            .push(NodeCapability::BatteryPowerPolicy(BatteryPowerPolicy {
+                low: values[0],
+                critical: values[1],
+                action: values[2],
+                critical_power_action: CriticalPowerAction::HybridSleep,
+            }));
+        assert!(definition(vec![], vec![laptop]).resolve().is_err());
+    }
+    let mut laptop = minimal_live();
+    let policy = NodeCapability::BatteryPowerPolicy(BatteryPowerPolicy {
+        low: 20,
+        critical: 10,
+        action: 5,
+        critical_power_action: CriticalPowerAction::HybridSleep,
+    });
+    laptop.capabilities = vec![policy.clone(), policy];
+    assert!(definition(vec![], vec![laptop]).resolve().is_err());
+    let mut laptop = minimal_live();
+    laptop
+        .capabilities
+        .push(NodeCapability::BatteryPowerPolicy(BatteryPowerPolicy {
+            low: 100,
+            critical: 1,
+            action: 0,
+            critical_power_action: CriticalPowerAction::HybridSleep,
+        }));
+    assert!(definition(vec![], vec![laptop]).resolve().is_ok());
+}
+
+#[test]
+fn user_synchronization_round_trips_and_projects() {
+    let mut source = definition(vec![text("live-install")], vec![installation()]);
+    let user = &mut source.cluster_definition.users[0];
+    let mut key = user.user_pub_key_vector[0].clone();
+    key.node_name = text("live-install");
+    user.user_pub_key_vector.push(key);
+    user.synchronization_vector.push(Synchronization {
+        master: text("live-install"),
+        replica: text("zeus"),
+        tree: text("code"),
+    });
+    let encoded = encode(&source);
+    let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("new positional user record");
+    let projected = decoded.project("live-install").expect("synchronization");
+    assert_eq!(projected.users[0].synchronizations[0].tree, "code");
+    assert_eq!(projected.users[0].synchronizations[0].replica, "zeus");
+}
+
+#[test]
+fn synchronization_replica_authorizes_master_without_a_home_identity() {
+    let mut source = definition(vec![text("live-install")], vec![installation()]);
+    let user = &mut source.cluster_definition.users[0];
+    user.user_pub_key_vector[0].node_name = text("live-install");
+    user.synchronization_vector.push(Synchronization {
+        master: text("live-install"),
+        replica: text("zeus"),
+        tree: text("Code"),
+    });
+    let master = source.project("live-install").expect("master projection");
+    let replica = source.project("zeus").expect("replica account projection");
+    assert!(master.users[0].has_public_key);
+    assert!(!replica.users[0].has_public_key);
+    assert!(
+        replica.users[0]
+            .ssh_public_keys
+            .contains(master.users[0].ssh_public_key.as_ref().expect("master key"))
+    );
+    assert_eq!(replica.users[0].synchronizations[0].tree, "Code");
+}
+
+#[test]
+fn synchronization_refuses_endpoint_and_tree_errors() {
+    let mut source = definition(vec![text("live-install")], vec![installation()]);
+    let user = &mut source.cluster_definition.users[0];
+    let mut key = user.user_pub_key_vector[0].clone();
+    key.node_name = text("live-install");
+    user.user_pub_key_vector.push(key);
+    user.synchronization_vector.push(Synchronization {
+        master: text("live-install"),
+        replica: text("zeus"),
+        tree: text("code"),
+    });
+    assert!(source.resolve().is_ok());
+    for tree in [
+        "",
+        "/code",
+        ".",
+        "..",
+        "code/../private",
+        "code\nroot = /",
+        "code\0bad",
+        "code\rbad",
+        " code",
+        "code ",
+        "\tcode",
+        "code\t",
+    ] {
+        let mut invalid = source.clone();
+        invalid.cluster_definition.users[0].synchronization_vector[0].tree = text(tree);
+        assert!(
+            matches!(
+                invalid.resolve(),
+                Err(Error::SynchronizationInvalidTree { .. })
+            ),
+            "{tree:?}"
+        );
+    }
+    let mut invalid = source.clone();
+    invalid.cluster_definition.users[0].synchronization_vector[0].replica = text("absent");
+    assert!(matches!(
+        invalid.resolve(),
+        Err(Error::SynchronizationUnknownNode { .. })
+    ));
+    let mut invalid = source.clone();
+    invalid.cluster_definition.users[0].synchronization_vector[0].replica = text("live-install");
+    assert!(matches!(
+        invalid.resolve(),
+        Err(Error::SynchronizationSameNode { .. })
+    ));
+    let mut invalid = source.clone();
+    invalid.cluster_definition.users[0]
+        .user_pub_key_vector
+        .clear();
+    assert!(matches!(
+        invalid.resolve(),
+        Err(Error::SynchronizationUserAbsent { .. })
+    ));
+    for tree in ["code", "code/nested"] {
+        let mut invalid = source.clone();
+        let mut duplicate = invalid.cluster_definition.users[0].synchronization_vector[0].clone();
+        duplicate.tree = text(tree);
+        invalid.cluster_definition.users[0]
+            .synchronization_vector
+            .push(duplicate);
+        assert!(matches!(
+            invalid.resolve(),
+            Err(Error::SynchronizationOverlappingTrees { .. })
+        ));
     }
 }

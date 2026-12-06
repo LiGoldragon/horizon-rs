@@ -1,3 +1,37 @@
+# 0.21.1 — convert known standalone Horizon artifacts
+
+`horizon_lib::artifacts` converts complete definitions from the exact
+0.19.0 writer `8336cb6b2477f08dd2595486cac338a04e9d4f22` or exact
+0.20.0 writer `f5a3286e9a1c551c930db6d2baa410f043452441`. The caller
+authenticates the writer and encoding and binds them to the complete input
+bytes before conversion. The selected frozen reader handles Datom or
+checked rkyv, and maps the resulting value into the unchanged canonical
+definition. The conversion never writes the input.
+
+0.19.0 keeps battery, wired and synchronization data and maps
+`Ondyfaind` to `Undefined`. 0.20.0 keeps `Center` as `Center`,
+adds an empty synchronization vector to each user and adds no battery
+policy. Read the resulting canonical artifact with the ordinary readers;
+those readers do not try legacy schemas. This does not convert Lojix
+rows or Signal frames.
+
+# 0.21.0 — restore the running battery and synchronization schema
+
+Restore the battery policy and user synchronization from the running
+Horizon 0.19.0 (`8336cb6`) without reverting the wired-repair capabilities
+or the `Undefined` motherboard spelling on main. Battery policy is optional,
+validates strictly descending thresholds, and projects as `batteryPowerPolicy`;
+user synchronization is the final vector on the authored user record. The
+master's key must be authorized by the exact projected replica account;
+a replica need not have an identity of its own.
+
+The restored enum order and user record match the running 0.19.0 schema, not
+the 0.20.0 archive shape. Equal archived enum size does not preserve tag
+meanings. Do not read a 0.20.0 archive as the restored schema. A 0.20.0 Datom
+user needs an explicit final synchronization vector. Convert an old
+`Ondyfaind` Datom token to `Undefined` where applicable; no alias is added.
+A Horizon archive check is not a Lojix Matrix reader or migration proof.
+
 # 0.20.0 — forward-port the wired repair capabilities
 
 This current-main release forward-ports only the two additive capabilities

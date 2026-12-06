@@ -6,6 +6,7 @@ mod decoding;
 mod error;
 mod names;
 mod node;
+mod synchronization;
 mod trust;
 mod user;
 mod viewpoint;

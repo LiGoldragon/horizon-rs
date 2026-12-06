@@ -23,6 +23,7 @@ Signal
   WirelessNetworkName.String
   CountryCode.String
   Ipv4Cidr.String
+  ; canonical Linux identities for one physical USB device and its controller
   PciControllerAddress.String
   UsbVendorId.String
   UsbProductId.String
@@ -130,8 +131,11 @@ Signal
   NoSettings.{}
   ; a role a node takes on, with the data it needs; OpenCodeTesting names
   ; the user who runs the node's OpenCode server and owns its password
+  Percent.Integer
+  CriticalPowerAction.[ HybridSleep Hibernate PowerOff Suspend Ignore ]
+  BatteryPowerPolicy.{ Low.Percent Critical.Percent Action.Percent CriticalPowerAction }
   RouterUsbParentPowerIdentity.{ PciControllerAddress Integer UsbVendorId UsbProductId UsbDeviceRevision UsbSerialNumber }
-  NodeCapability.[ Graphical.NoSettings Center.NoSettings LargeAi.NoSettings Router.NoSettings Edge.NoSettings NextGeneration.NoSettings LowPower.NoSettings TestVm.NoSettings VmTesting.{ Boolean String Option<String> } CloudNode.NoSettings Printing.NoSettings HardwareVideo.NoSettings Nordvpn.NoSettings WifiCertificate.NoSettings TailnetClient.SecretReference TailnetController.{ Option<CertificateAuthority> TlsCertificateReference TlsKeyReference } NixBuilder.Option<Integer> NixCache.NoSettings OpenCodeTesting.UserName PersonaDevelopment.Vector<PersonaCapability> VmHost.{ TapSubnet KvmAvailability Option<Integer> } WebHost.Vector<HostedSite> UsbDownlink.{ Ipv4Cidr } GitServer.NoSettings RouterUsbParentPowerOn.Vector<RouterUsbParentPowerIdentity> PreferredWiredInternet.Interface ]
+  NodeCapability.[ BatteryPowerPolicy.BatteryPowerPolicy Graphical.NoSettings Center.NoSettings LargeAi.NoSettings Router.NoSettings Edge.NoSettings NextGeneration.NoSettings LowPower.NoSettings TestVm.NoSettings VmTesting.{ Boolean String Option<String> } CloudNode.NoSettings Printing.NoSettings HardwareVideo.NoSettings Nordvpn.NoSettings WifiCertificate.NoSettings TailnetClient.SecretReference TailnetController.{ Option<CertificateAuthority> TlsCertificateReference TlsKeyReference } NixBuilder.Option<Integer> NixCache.NoSettings OpenCodeTesting.UserName PersonaDevelopment.Vector<PersonaCapability> VmHost.{ TapSubnet KvmAvailability Option<Integer> } WebHost.Vector<HostedSite> UsbDownlink.{ Ipv4Cidr } GitServer.NoSettings RouterUsbParentPowerOn.Vector<RouterUsbParentPowerIdentity> PreferredWiredInternet.Interface ]
   Capabilities.Vector<NodeCapability>
   ; a node: name, variant, size, trust, machine, environment, network,
   ; keys, whether it is online, capabilities, fixed location
@@ -150,7 +154,9 @@ Signal
   UserPubKey.{ NodeName SshPubKey Keygrip Vector<UserCapability> }
   ; a user: name, role, size, keyboard, style, GitHub id, fast key repeat,
   ; per-node entries, editor, text size
-  UserDefinition.{ UserName UserRole Magnitude Keyboard Style Option<GithubId> Option<Boolean> Vector<UserPubKey> Option<Editor> Option<TextSize> }
+  Tree.String
+  Synchronization.{ Master.NodeName Replica.NodeName Tree }
+  UserDefinition.{ UserName UserRole Magnitude Keyboard Style Option<GithubId> Option<Boolean> Vector<UserPubKey> Option<Editor> Option<TextSize> Vector<Synchronization> }
   Users.Vector<UserDefinition>
   ; a public domain and who serves its DNS
   DomainDefinition.{ DomainName DomainProvider }
