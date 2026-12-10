@@ -19,6 +19,9 @@ pub(crate) struct Viewpoint<'a> {
 pub(crate) trait UserPubKeyNaming {
     /// The entry's capabilities, by variant name.
     fn capability_names(&self) -> Vec<String>;
+
+    /// The entry's capabilities, one boolean each.
+    fn enabled_capabilities(&self) -> EnabledUserCapabilities;
 }
 
 impl UserPubKeyNaming for UserPubKey {
@@ -27,6 +30,16 @@ impl UserPubKeyNaming for UserPubKey {
             .iter()
             .map(|capability| capability.name().to_owned())
             .collect()
+    }
+
+    fn enabled_capabilities(&self) -> EnabledUserCapabilities {
+        let has = |wanted: UserCapability| self.user_capability_vector.contains(&wanted);
+        EnabledUserCapabilities {
+            agent_stack: has(UserCapability::AgentStack),
+            codex_candidate: has(UserCapability::CodexCandidate),
+            stable_codex: has(UserCapability::StableCodex),
+            nexus_development: has(UserCapability::NexusDevelopment),
+        }
     }
 }
 
@@ -69,6 +82,7 @@ impl UserProjection for UserDefinition {
         } else {
             viewpoint.size.to_owned()
         };
+        let size_at_least = size.at_least();
         User {
             name: self.user_name.clone(),
             synchronizations: self
@@ -112,6 +126,10 @@ impl UserProjection for UserDefinition {
                 .map(|size| size.name().to_owned()),
             has_public_key: viewpoint_key.is_some(),
             capabilities: viewpoint_key.map_or_else(Vec::new, UserPubKeyNaming::capability_names),
+            has_enabled: viewpoint_key
+                .map(UserPubKeyNaming::enabled_capabilities)
+                .unwrap_or_default(),
+            size_at_least,
             email_address: format!("{}@{}", self.user_name, viewpoint.public_domain),
             matrix_id: format!("@{}:{}", self.user_name, viewpoint.public_domain),
             git_signing_key: viewpoint_key.map(|key| format!("&{}", key.keygrip)),

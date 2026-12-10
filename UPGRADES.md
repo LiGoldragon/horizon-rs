@@ -1,3 +1,39 @@
+# 0.23.0 — memory ceiling, battery care, media center, and booleans for Nix
+
+Three node capabilities are appended to the authored `NodeCapability`, after
+Headroom, and each may be declared once on a node:
+
+- `MemoryCeiling.{ UserShare SystemShare }`, in percent, each in 1..=99 and
+  their sum below 100. The node exposes `node.memoryCeiling` as
+  `{ userShare, systemShare }`, which CriomOS's memory ceiling reads; an
+  absent declaration emits nothing and CriomOS keeps its default.
+- `BatteryCare.{ Resume Limit FullEvery }`: percents with
+  `0 < Resume < Limit <= 100`, and days with `FullEvery >= 1`. The node
+  exposes `node.batteryCare` as `{ resume, limit, fullEvery }`.
+- `MediaCenter.{ AtBoot | ByHand }`. The capability is
+  `{ kind = "mediaCenter"; startup = "AtBoot" | "ByHand"; }`.
+
+`UserCapability` gains `NexusDevelopment`, appended after StableCodex.
+
+What Nix receives gains a boolean for every capability under its own name,
+so that Nix tests nothing against a list:
+
+- `node.behavesAs` names every node capability, the three new ones
+  included, beside the machine facts `bareMetal`, `virtualMachine` and `iso`.
+- `user.hasEnabled` holds `agentStack`, `codexCandidate`, `stableCodex` and
+  `nexusDevelopment` for the user's entry on the viewpoint node, all false
+  when the user has none.
+- `node.sizeAtLeast` and `user.sizeAtLeast` hold `min`, `medium`, `large`
+  and `max`: whether the size reaches each magnitude.
+
+`node.capabilities`, `node.size`, `user.capabilities` and `user.size` are
+still projected as before, so a consumer moves to the booleans when it
+likes. Every addition is appended: the archived `NodeCapability` keeps its
+26-byte footprint and the earlier discriminants, so updated readers read
+the previous authored archives and older readers cannot read a definition
+that uses the new variants. The projected `Node` and `User` archives have
+new fields and are regenerated from the authored definition.
+
 # 0.22.0 — declare a node's collection headroom
 
 `Headroom.{ Low High }` is optional. Both watermarks are in GiB and each node

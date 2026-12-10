@@ -22,6 +22,7 @@ pub(crate) trait NodeDeriving {
 impl NodeDeriving for Node {
     fn derive(&mut self, cluster: &str, suffix: &str, trust: Magnitude) {
         let has = |kind: fn(&Capability) -> bool| self.capabilities.iter().any(kind);
+        use Capability as C;
         let center = has(|capability| matches!(capability, Capability::Center));
         let router = has(|capability| matches!(capability, Capability::Router));
         let edge = has(|capability| matches!(capability, Capability::Edge));
@@ -45,6 +46,29 @@ impl NodeDeriving for Node {
             large_ai,
             test_vm,
             cloud_node,
+            battery_power_policy: has(|c| matches!(c, C::BatteryPowerPolicy(_))),
+            graphical: has(|c| matches!(c, C::Graphical)),
+            vm_testing: has(|c| matches!(c, C::VmTesting { .. })),
+            printing: has(|c| matches!(c, C::Printing)),
+            hardware_video: has(|c| matches!(c, C::HardwareVideo)),
+            nordvpn: has(|c| matches!(c, C::Nordvpn)),
+            wifi_certificate: has(|c| matches!(c, C::WifiCertificate)),
+            tailnet_client: has(|c| matches!(c, C::TailnetClient { .. })),
+            tailnet_controller: has(|c| matches!(c, C::TailnetController { .. })),
+            nix_builder: has(|c| matches!(c, C::NixBuilder { .. })),
+            nix_cache: has(|c| matches!(c, C::NixCache)),
+            open_code_testing: has(|c| matches!(c, C::OpenCodeTesting { .. })),
+            persona_development: has(|c| matches!(c, C::PersonaDevelopment { .. })),
+            vm_host: has(|c| matches!(c, C::VmHost { .. })),
+            web_host: has(|c| matches!(c, C::WebHost { .. })),
+            usb_downlink: has(|c| matches!(c, C::UsbDownlink { .. })),
+            git_server: has(|c| matches!(c, C::GitServer)),
+            router_usb_parent_power_on: has(|c| matches!(c, C::RouterUsbParentPowerOn { .. })),
+            preferred_wired_internet: has(|c| matches!(c, C::PreferredWiredInternet { .. })),
+            headroom: has(|c| matches!(c, C::Headroom(_))),
+            memory_ceiling: has(|c| matches!(c, C::MemoryCeiling(_))),
+            battery_care: has(|c| matches!(c, C::BatteryCare(_))),
+            media_center: has(|c| matches!(c, C::MediaCenter(_))),
         };
         self.criome_domain_name = format!("{}.{}.{}", self.name, cluster, suffix);
         self.system = match self.machine.architecture.as_str() {

@@ -155,6 +155,7 @@ impl Named for UserCapability {
             UserCapability::AgentStack => "AgentStack",
             UserCapability::CodexCandidate => "CodexCandidate",
             UserCapability::StableCodex => "StableCodex",
+            UserCapability::NexusDevelopment => "NexusDevelopment",
         }
     }
 }
@@ -206,6 +207,17 @@ impl MagnitudeRanking for Magnitude {
 /// A magnitude that has already been projected to its name still ranks.
 pub(crate) trait MagnitudeName {
     fn magnitude_rank(&self) -> u8;
+
+    /// Which magnitudes this one reaches, one boolean each.
+    fn at_least(&self) -> MagnitudeAtLeast {
+        let rank = self.magnitude_rank();
+        MagnitudeAtLeast {
+            min: rank >= Magnitude::Min.rank(),
+            medium: rank >= Magnitude::Medium.rank(),
+            large: rank >= Magnitude::Large.rank(),
+            max: rank >= Magnitude::Max.rank(),
+        }
+    }
 }
 
 impl MagnitudeName for str {
@@ -217,6 +229,15 @@ impl MagnitudeName for str {
             "Large" => 3,
             "Max" => 4,
             _ => 0,
+        }
+    }
+}
+
+impl Named for MediaCenterStartup {
+    fn name(&self) -> &'static str {
+        match self {
+            Self::AtBoot => "AtBoot",
+            Self::ByHand => "ByHand",
         }
     }
 }

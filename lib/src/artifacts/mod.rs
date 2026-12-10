@@ -10,9 +10,9 @@ mod writer_020;
 
 use canonicalizing::Canonicalizing;
 
-use crate::HorizonDefinition;
 #[cfg(feature = "datom")]
 use crate::DatomDecoding;
+use crate::HorizonDefinition;
 
 /// The exact Horizon source revision of an artifact's writer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,7 +71,10 @@ pub trait ConvertingHorizonArtifact {
 
 impl ConvertingHorizonArtifact for HorizonArtifact<'_> {
     fn convert(&self) -> Result<HorizonDefinition, ConversionError> {
-        let first = self.provenance.first().ok_or(ConversionError::MissingProvenance)?;
+        let first = self
+            .provenance
+            .first()
+            .ok_or(ConversionError::MissingProvenance)?;
         if self.provenance.iter().any(|claim| {
             claim.writer != first.writer
                 || claim.encoding != first.encoding
@@ -81,10 +84,14 @@ impl ConvertingHorizonArtifact for HorizonArtifact<'_> {
         }
 
         match FrozenWriter::try_from(first.writer)? {
-            FrozenWriter::Running019 => writer_019::HorizonDefinition::read(first.encoding, self.bytes)
-                .map(Canonicalizing::canonicalize),
-            FrozenWriter::Public020 => writer_020::HorizonDefinition::read(first.encoding, self.bytes)
-                .map(Canonicalizing::canonicalize),
+            FrozenWriter::Running019 => {
+                writer_019::HorizonDefinition::read(first.encoding, self.bytes)
+                    .map(Canonicalizing::canonicalize)
+            }
+            FrozenWriter::Public020 => {
+                writer_020::HorizonDefinition::read(first.encoding, self.bytes)
+                    .map(Canonicalizing::canonicalize)
+            }
         }
     }
 }

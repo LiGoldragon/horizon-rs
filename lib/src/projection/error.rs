@@ -35,6 +35,14 @@ pub enum Error {
     InvalidBatteryPowerPolicy { node: String },
     #[error("node {node:?} may declare one Headroom with 0 < Low < High (GiB)")]
     InvalidHeadroom { node: String },
+    #[error(
+        "node {node:?} may declare one MemoryCeiling with each share in 1..=99 and their sum below 100"
+    )]
+    InvalidMemoryCeiling { node: String },
+    #[error(
+        "node {node:?} may declare one BatteryCare with 0 < Resume < Limit <= 100 and FullEvery >= 1"
+    )]
+    InvalidBatteryCare { node: String },
     #[cfg(feature = "datom")]
     #[error("datom: {0:?}")]
     Datom(datom_codec::Error),

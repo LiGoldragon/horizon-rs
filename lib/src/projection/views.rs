@@ -35,6 +35,39 @@ impl Projection for Headroom {
     }
 }
 
+impl Projection for MemoryCeiling {
+    type View = MemoryCeilingView;
+
+    fn project(&self) -> MemoryCeilingView {
+        MemoryCeilingView {
+            user_share: self.user_share,
+            system_share: self.system_share,
+        }
+    }
+}
+
+impl Projection for BatteryCare {
+    type View = BatteryCareView;
+
+    fn project(&self) -> BatteryCareView {
+        BatteryCareView {
+            resume: self.resume,
+            limit: self.limit,
+            full_every: self.full_every,
+        }
+    }
+}
+
+impl Projection for MediaCenter {
+    type View = MediaCenterView;
+
+    fn project(&self) -> MediaCenterView {
+        MediaCenterView {
+            startup: self.media_center_startup.name().to_owned(),
+        }
+    }
+}
+
 impl Projection for DiskLayout {
     type View = Disk;
 
@@ -221,6 +254,9 @@ impl Projection for NodeCapability {
                 }
             }
             NodeCapability::Headroom(policy) => Capability::Headroom(policy.project()),
+            NodeCapability::MemoryCeiling(ceiling) => Capability::MemoryCeiling(ceiling.project()),
+            NodeCapability::BatteryCare(care) => Capability::BatteryCare(care.project()),
+            NodeCapability::MediaCenter(center) => Capability::MediaCenter(center.project()),
         }
     }
 }

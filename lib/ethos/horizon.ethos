@@ -136,8 +136,19 @@ Signal
   BatteryPowerPolicy.{ Low.Percent Critical.Percent Action.Percent CriticalPowerAction }
   Gibibytes.Integer
   Headroom.{ LowWatermark.Gibibytes HighWatermark.Gibibytes }
+  ; a node's own memory ceiling: the share of memory and swap all that
+  ; the users run may take, and the share the system's services may take
+  MemoryCeiling.{ UserShare.Percent SystemShare.Percent }
+  Days.Integer
+  ; battery care on a laptop: charging resumes below Resume and stops at
+  ; Limit, and a charge goes to full when the last full charge is older
+  ; than FullEvery
+  BatteryCare.{ Resume.Percent Limit.Percent FullEvery.Days }
+  ; a media center: whether it starts at boot or by hand
+  MediaCenterStartup.[ AtBoot ByHand ]
+  MediaCenter.{ MediaCenterStartup }
   RouterUsbParentPowerIdentity.{ PciControllerAddress Integer UsbVendorId UsbProductId UsbDeviceRevision UsbSerialNumber }
-  NodeCapability.[ BatteryPowerPolicy.BatteryPowerPolicy Graphical.NoSettings Center.NoSettings LargeAi.NoSettings Router.NoSettings Edge.NoSettings NextGeneration.NoSettings LowPower.NoSettings TestVm.NoSettings VmTesting.{ Boolean String Option<String> } CloudNode.NoSettings Printing.NoSettings HardwareVideo.NoSettings Nordvpn.NoSettings WifiCertificate.NoSettings TailnetClient.SecretReference TailnetController.{ Option<CertificateAuthority> TlsCertificateReference TlsKeyReference } NixBuilder.Option<Integer> NixCache.NoSettings OpenCodeTesting.UserName PersonaDevelopment.Vector<PersonaCapability> VmHost.{ TapSubnet KvmAvailability Option<Integer> } WebHost.Vector<HostedSite> UsbDownlink.{ Ipv4Cidr } GitServer.NoSettings RouterUsbParentPowerOn.Vector<RouterUsbParentPowerIdentity> PreferredWiredInternet.Interface Headroom.Headroom ]
+  NodeCapability.[ BatteryPowerPolicy.BatteryPowerPolicy Graphical.NoSettings Center.NoSettings LargeAi.NoSettings Router.NoSettings Edge.NoSettings NextGeneration.NoSettings LowPower.NoSettings TestVm.NoSettings VmTesting.{ Boolean String Option<String> } CloudNode.NoSettings Printing.NoSettings HardwareVideo.NoSettings Nordvpn.NoSettings WifiCertificate.NoSettings TailnetClient.SecretReference TailnetController.{ Option<CertificateAuthority> TlsCertificateReference TlsKeyReference } NixBuilder.Option<Integer> NixCache.NoSettings OpenCodeTesting.UserName PersonaDevelopment.Vector<PersonaCapability> VmHost.{ TapSubnet KvmAvailability Option<Integer> } WebHost.Vector<HostedSite> UsbDownlink.{ Ipv4Cidr } GitServer.NoSettings RouterUsbParentPowerOn.Vector<RouterUsbParentPowerIdentity> PreferredWiredInternet.Interface Headroom.Headroom MemoryCeiling.MemoryCeiling BatteryCare.BatteryCare MediaCenter.MediaCenter ]
   Capabilities.Vector<NodeCapability>
   ; a node: name, variant, size, trust, machine, environment, network,
   ; keys, whether it is online, capabilities, fixed location
@@ -149,8 +160,9 @@ Signal
   ; (Curriculum, Flow Nexus, the Codex servers); CodexCandidate runs the
   ; codex-next candidate server for that user; StableCodex makes the
   ; user's Codex client the stable core package, and the user's next
-  ; Codex home is never seeded from ~/.codex
-  UserCapability.[ AgentStack CodexCandidate StableCodex ]
+  ; Codex home is never seeded from ~/.codex; NexusDevelopment runs
+  ; several versions of a Nexus side by side for that user
+  UserCapability.[ AgentStack CodexCandidate StableCodex NexusDevelopment ]
   ; a user's entry for one node: the node, the user's SSH key and GPG
   ; keygrip there, and what the user runs there
   UserPubKey.{ NodeName SshPubKey Keygrip Vector<UserCapability> }

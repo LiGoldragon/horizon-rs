@@ -1067,14 +1067,16 @@ fn headroom_refuses_zero_negative_unordered_and_duplicate_policies() {
         vec![(8, 21), (9, 31)],
     ] {
         let mut node = node.clone();
-        node.capabilities.extend(watermarks.into_iter().map(
-            |(low_watermark, high_watermark)| {
-                NodeCapability::Headroom(Headroom {
-                    low_watermark,
-                    high_watermark,
-                })
-            },
-        ));
+        node.capabilities.extend(
+            watermarks
+                .into_iter()
+                .map(|(low_watermark, high_watermark)| {
+                    NodeCapability::Headroom(Headroom {
+                        low_watermark,
+                        high_watermark,
+                    })
+                }),
+        );
         let source = definition(vec![], vec![node]);
         assert!(matches!(
             source.horizon_configuration.compose(source.cluster_definition),
@@ -1199,4 +1201,274 @@ fn synchronization_refuses_endpoint_and_tree_errors() {
             Err(Error::SynchronizationOverlappingTrees { .. })
         ));
     }
+}
+
+#[test]
+fn memory_ceiling_and_battery_care_project_only_on_the_configured_node() {
+    let mut source = definition(Vec::new(), vec![installation(), local_vm()]);
+    let absent = source.project("zeus").expect("absent ceiling and care");
+    assert!(absent.node.memory_ceiling.is_none());
+    assert!(absent.node.battery_care.is_none());
+    let absent = serde_json::to_value(absent).expect("projected JSON without them");
+    assert!(absent["node"].get("memoryCeiling").is_none());
+    assert!(absent["node"].get("batteryCare").is_none());
+    assert_eq!(absent["node"]["behavesAs"]["memoryCeiling"], false);
+    assert_eq!(absent["node"]["behavesAs"]["batteryCare"], false);
+
+    source.cluster_definition.cluster_nodes[0]
+        .capabilities
+        .extend([
+            NodeCapability::MemoryCeiling(MemoryCeiling {
+                user_share: 60,
+                system_share: 20,
+            }),
+            NodeCapability::BatteryCare(BatteryCare {
+                resume: 75,
+                limit: 80,
+                full_every: 30,
+            }),
+        ]);
+    let encoded = encode(&source);
+    assert!(encoded.contains("MemoryCeiling.{ 60 20 }"), "{encoded}");
+    assert!(encoded.contains("BatteryCare.{ 75 80 30 }"), "{encoded}");
+    let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("authored Datom");
+    assert_eq!(decoded, source);
+    let configured = serde_json::to_value(decoded.project("zeus").expect("configured"))
+        .expect("projected JSON with them");
+    assert_eq!(
+        configured["node"]["memoryCeiling"],
+        serde_json::json!({"userShare": 60, "systemShare": 20})
+    );
+    assert_eq!(
+        configured["node"]["batteryCare"],
+        serde_json::json!({"resume": 75, "limit": 80, "fullEvery": 30})
+    );
+    let capabilities = configured["node"]["capabilities"]
+        .as_array()
+        .expect("capabilities");
+    assert!(capabilities.contains(
+        &serde_json::json!({"kind": "memoryCeiling", "userShare": 60, "systemShare": 20})
+    ));
+    assert!(capabilities.contains(
+        &serde_json::json!({"kind": "batteryCare", "resume": 75, "limit": 80, "fullEvery": 30})
+    ));
+    assert_eq!(configured["node"]["behavesAs"]["memoryCeiling"], true);
+    assert_eq!(configured["node"]["behavesAs"]["batteryCare"], true);
+    let unaffected = decoded.project("mercury").expect("other node's projection");
+    assert!(unaffected.node.memory_ceiling.is_none());
+    assert!(unaffected.node.battery_care.is_none());
+}
+
+#[test]
+fn memory_ceiling_refuses_out_of_range_shares_no_reserve_and_duplicates() {
+    let node = minimal_live();
+    let name = node.node_name.clone();
+    for shares in [
+        vec![(0, 20)],
+        vec![(60, 0)],
+        vec![(100, 1)],
+        vec![(60, 40)],
+        vec![(62, 15), (60, 20)],
+    ] {
+        let mut node = node.clone();
+        node.capabilities
+            .extend(shares.into_iter().map(|(user_share, system_share)| {
+                NodeCapability::MemoryCeiling(MemoryCeiling {
+                    user_share,
+                    system_share,
+                })
+            }));
+        let source = definition(vec![], vec![node]);
+        assert!(matches!(
+            source.horizon_configuration.compose(source.cluster_definition),
+            Err(Error::InvalidMemoryCeiling { node }) if node == name
+        ));
+    }
+    let mut node = node;
+    node.capabilities
+        .push(NodeCapability::MemoryCeiling(MemoryCeiling {
+            user_share: 62,
+            system_share: 15,
+        }));
+    assert!(definition(vec![], vec![node]).project(&name).is_ok());
+}
+
+#[test]
+fn battery_care_refuses_unordered_levels_a_level_above_full_and_duplicates() {
+    let node = minimal_live();
+    let name = node.node_name.clone();
+    for cares in [
+        vec![(0, 80, 30)],
+        vec![(80, 80, 30)],
+        vec![(85, 80, 30)],
+        vec![(75, 101, 30)],
+        vec![(75, 80, 0)],
+        vec![(75, 80, 30), (40, 60, 14)],
+    ] {
+        let mut node = node.clone();
+        node.capabilities
+            .extend(cares.into_iter().map(|(resume, limit, full_every)| {
+                NodeCapability::BatteryCare(BatteryCare {
+                    resume,
+                    limit,
+                    full_every,
+                })
+            }));
+        let source = definition(vec![], vec![node]);
+        assert!(matches!(
+            source.horizon_configuration.compose(source.cluster_definition),
+            Err(Error::InvalidBatteryCare { node }) if node == name
+        ));
+    }
+    let mut node = node;
+    node.capabilities
+        .push(NodeCapability::BatteryCare(BatteryCare {
+            resume: 99,
+            limit: 100,
+            full_every: 1,
+        }));
+    assert!(definition(vec![], vec![node]).project(&name).is_ok());
+}
+
+#[test]
+fn media_center_projects_its_startup_by_name() {
+    let mut source = definition(Vec::new(), vec![installation(), local_vm()]);
+    source.cluster_definition.cluster_nodes[0]
+        .capabilities
+        .push(NodeCapability::MediaCenter(MediaCenter {
+            media_center_startup: MediaCenterStartup::ByHand,
+        }));
+    let encoded = encode(&source);
+    assert!(encoded.contains("MediaCenter.{ ByHand }"), "{encoded}");
+    let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("authored Datom");
+    assert_eq!(decoded, source);
+    let projected = serde_json::to_value(decoded.project("zeus").expect("zeus projects"))
+        .expect("projected JSON");
+    assert!(
+        projected["node"]["capabilities"]
+            .as_array()
+            .expect("capabilities")
+            .contains(&serde_json::json!({"kind": "mediaCenter", "startup": "ByHand"}))
+    );
+    assert_eq!(projected["node"]["behavesAs"]["mediaCenter"], true);
+}
+
+#[test]
+fn every_node_capability_reaches_nix_as_a_boolean_under_its_own_name() {
+    let source = definition(Vec::new(), vec![installation(), local_vm()]);
+    let projected = serde_json::to_value(source.project("zeus").expect("zeus projects"))
+        .expect("projected JSON");
+    let behaves_as = &projected["node"]["behavesAs"];
+    for held in ["router", "nixBuilder", "vmHost", "vmTesting", "webHost"] {
+        assert_eq!(behaves_as[held], true, "{held}");
+    }
+    for absent in [
+        "center",
+        "graphical",
+        "nixCache",
+        "gitServer",
+        "tailnetClient",
+        "headroom",
+        "memoryCeiling",
+        "batteryCare",
+        "mediaCenter",
+    ] {
+        assert_eq!(behaves_as[absent], false, "{absent}");
+    }
+    let capability_count = projected["node"]["capabilities"]
+        .as_array()
+        .expect("capabilities")
+        .len();
+    assert_eq!(capability_count, 5);
+}
+
+#[test]
+fn sizes_reach_nix_as_the_magnitudes_they_reach() {
+    let source = definition(vec![text("live-install-minimal")], vec![installation()]);
+    let zeus = serde_json::to_value(source.project("zeus").expect("zeus projects"))
+        .expect("projected JSON");
+    assert_eq!(zeus["node"]["size"], "Max");
+    assert_eq!(
+        zeus["node"]["sizeAtLeast"],
+        serde_json::json!({"min": true, "medium": true, "large": true, "max": true})
+    );
+    let minimal = serde_json::to_value(
+        source
+            .project("live-install-minimal")
+            .expect("minimal live projects"),
+    )
+    .expect("projected JSON");
+    assert_eq!(minimal["node"]["size"], "Min");
+    assert_eq!(
+        minimal["node"]["sizeAtLeast"],
+        serde_json::json!({"min": true, "medium": false, "large": false, "max": false})
+    );
+    for user in minimal["users"].as_array().expect("users") {
+        assert_eq!(user["size"], "Min", "the node's size caps every user's");
+        assert_eq!(
+            user["sizeAtLeast"],
+            serde_json::json!({"min": true, "medium": false, "large": false, "max": false})
+        );
+    }
+}
+
+#[test]
+fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
+    let mut definition = definition(Vec::new(), vec![installation(), local_vm()]);
+    definition.cluster_definition.users[0].user_pub_key_vector = vec![
+        UserPubKey {
+            node_name: text("zeus"),
+            ssh_pub_key: text("AAAAuser"),
+            keygrip: text("keygrip"),
+            user_capability_vector: vec![
+                UserCapability::AgentStack,
+                UserCapability::NexusDevelopment,
+            ],
+        },
+        UserPubKey {
+            node_name: text("mercury"),
+            ssh_pub_key: text("AAAAother"),
+            keygrip: text("other-keygrip"),
+            user_capability_vector: vec![UserCapability::CodexCandidate],
+        },
+    ];
+    let encoded = encode(&definition);
+    assert!(
+        encoded.contains("[ AgentStack NexusDevelopment ]"),
+        "{encoded}"
+    );
+    let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("capabilities decode");
+    assert_eq!(decoded, definition);
+
+    let zeus = serde_json::to_value(&decoded.project("zeus").expect("zeus").users[0])
+        .expect("user serializes");
+    assert_eq!(
+        zeus["hasEnabled"],
+        serde_json::json!({
+            "agentStack": true,
+            "codexCandidate": false,
+            "stableCodex": false,
+            "nexusDevelopment": true
+        })
+    );
+    assert_eq!(
+        zeus["capabilities"],
+        serde_json::json!(["AgentStack", "NexusDevelopment"])
+    );
+
+    let mut unlisted = decoded.clone();
+    unlisted.cluster_definition.users[0]
+        .user_pub_key_vector
+        .remove(0);
+    let zeus = serde_json::to_value(&unlisted.project("zeus").expect("zeus").users[0])
+        .expect("user serializes");
+    assert_eq!(
+        zeus["hasEnabled"],
+        serde_json::json!({
+            "agentStack": false,
+            "codexCandidate": false,
+            "stableCodex": false,
+            "nexusDevelopment": false
+        })
+    );
 }

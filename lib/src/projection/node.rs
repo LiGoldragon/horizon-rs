@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use datom_codec::Decimating;
 
 use super::error::Error;
-use super::names::Named;
+use super::names::{MagnitudeName, Named};
 use super::views::Projection;
 use crate::*;
 
@@ -51,6 +51,14 @@ pub(crate) trait NodeGraph {
 
     /// Refuses duplicate or nonpositive/nonascending free-space watermarks.
     fn validate_headroom(&self) -> Result<(), Error>;
+
+    /// Refuses a duplicate memory ceiling, a share outside 1..=99, or shares
+    /// that leave the kernel no reserve.
+    fn validate_memory_ceiling(&self) -> Result<(), Error>;
+
+    /// Refuses duplicate battery care, levels out of order or above 100, or a
+    /// calibration period under one day.
+    fn validate_battery_care(&self) -> Result<(), Error>;
 
     fn validate_router_usb_parent_power_on(&self) -> Result<(), Error>;
     fn validate_preferred_wired_internet(&self) -> Result<(), Error>;
@@ -184,6 +192,49 @@ impl NodeGraph for NodeDefinitions {
                     || policy.low_watermark >= policy.high_watermark)
             {
                 return Err(Error::InvalidHeadroom { node: name.clone() });
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_memory_ceiling(&self) -> Result<(), Error> {
+        for (name, node) in self {
+            let mut ceilings = node
+                .capabilities
+                .iter()
+                .filter_map(|capability| match capability {
+                    NodeCapability::MemoryCeiling(ceiling) => Some(ceiling),
+                    _ => None,
+                });
+            if let Some(ceiling) = ceilings.next()
+                && (ceilings.next().is_some()
+                    || !(1..=99).contains(&ceiling.user_share)
+                    || !(1..=99).contains(&ceiling.system_share)
+                    || ceiling.user_share + ceiling.system_share >= 100)
+            {
+                return Err(Error::InvalidMemoryCeiling { node: name.clone() });
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_battery_care(&self) -> Result<(), Error> {
+        for (name, node) in self {
+            let mut cares = node
+                .capabilities
+                .iter()
+                .filter_map(|capability| match capability {
+                    NodeCapability::BatteryCare(care) => Some(care),
+                    _ => None,
+                });
+            if let Some(care) = cares.next()
+                && (cares.next().is_some()
+                    || care.resume <= 0
+                    || care.resume >= care.limit
+                    || care.limit > 100
+                    || care.full_every < 1)
+            {
+                return Err(Error::InvalidBatteryCare { node: name.clone() });
             }
         }
         Ok(())
@@ -363,6 +414,15 @@ impl NodeProjection for NodeDefinition {
             Capability::Headroom(policy) => Some(policy.clone()),
             _ => None,
         });
+        let memory_ceiling = capabilities.iter().find_map(|capability| match capability {
+            Capability::MemoryCeiling(ceiling) => Some(ceiling.clone()),
+            _ => None,
+        });
+        let battery_care = capabilities.iter().find_map(|capability| match capability {
+            Capability::BatteryCare(care) => Some(care.clone()),
+            _ => None,
+        });
+        let size = self.first_magnitude.name();
         Ok(Node {
             name: self.node_name.clone(),
             is_live: installation.is_none(),
@@ -370,7 +430,8 @@ impl NodeProjection for NodeDefinition {
             variant,
             installation,
             installation_disks,
-            size: self.first_magnitude.name().to_owned(),
+            size: size.to_owned(),
+            size_at_least: size.at_least(),
             trust: self.second_magnitude.name().to_owned(),
             online: self.boolean_option,
             keyboard: self.node_environment.keyboard.name().to_owned(),
@@ -405,19 +466,7 @@ impl NodeProjection for NodeDefinition {
             nix_cache_domain: None,
             git_server_domain: None,
             nix_url: None,
-            behaves_as: BehavesAs {
-                center: false,
-                router: false,
-                edge: false,
-                next_generation: false,
-                low_power: false,
-                bare_metal: false,
-                virtual_machine: false,
-                iso: false,
-                large_ai: false,
-                test_vm: false,
-                cloud_node: false,
-            },
+            behaves_as: BehavesAs::default(),
             ssh_public_key_line: String::new(),
             builder_configs: Vec::new(),
             cache_urls: Vec::new(),
@@ -438,6 +487,8 @@ impl NodeProjection for NodeDefinition {
                     accuracy: value.fourth_decimal.float(),
                 }),
             headroom,
+            memory_ceiling,
+            battery_care,
         })
     }
 }

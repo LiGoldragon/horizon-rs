@@ -27,6 +27,8 @@ pub struct Node {
     pub installation: Option<InstallationView>,
     pub installation_disks: Vec<Disk>,
     pub size: String,
+    /// Which magnitudes the node's size reaches, one boolean each.
+    pub size_at_least: MagnitudeAtLeast,
     pub trust: String,
     pub online: Option<bool>,
     pub keyboard: String,
@@ -66,6 +68,46 @@ pub struct Node {
     /// Authored free-space watermarks. No policy is projected when absent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub headroom: Option<HeadroomView>,
+    /// The authored memory ceiling. CriomOS applies its default when absent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub memory_ceiling: Option<MemoryCeilingView>,
+    /// Authored battery care. No care is projected when absent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub battery_care: Option<BatteryCareView>,
+}
+
+/// Which magnitudes a size reaches: `large` is true for a Large or a Max
+/// size. Zero reaches none.
+#[derive(
+    rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, Default, PartialEq, Serialize,
+)]
+#[serde(rename_all = "camelCase")]
+pub struct MagnitudeAtLeast {
+    pub min: bool,
+    pub medium: bool,
+    pub large: bool,
+    pub max: bool,
+}
+
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryCeilingView {
+    /// The percent of memory and of swap all that the users run may take.
+    pub user_share: i64,
+    /// The percent the system's services may take.
+    pub system_share: i64,
+}
+
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatteryCareView {
+    /// Charging resumes below this percent.
+    pub resume: i64,
+    /// Charging stops at this percent.
+    pub limit: i64,
+    /// A charge goes to full when the last full charge is older than this
+    /// many days.
+    pub full_every: i64,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
@@ -140,7 +182,11 @@ pub struct HardwareView {
     pub location: Option<String>,
 }
 
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
+/// What a node is, one boolean each: every capability of the node under its
+/// own name, and the machine facts `bareMetal`, `virtualMachine` and `iso`.
+#[derive(
+    rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, Default, PartialEq, Serialize,
+)]
 #[serde(rename_all = "camelCase")]
 pub struct BehavesAs {
     pub center: bool,
@@ -154,6 +200,42 @@ pub struct BehavesAs {
     pub large_ai: bool,
     pub test_vm: bool,
     pub cloud_node: bool,
+    pub battery_power_policy: bool,
+    pub graphical: bool,
+    pub vm_testing: bool,
+    pub printing: bool,
+    pub hardware_video: bool,
+    pub nordvpn: bool,
+    pub wifi_certificate: bool,
+    pub tailnet_client: bool,
+    pub tailnet_controller: bool,
+    pub nix_builder: bool,
+    pub nix_cache: bool,
+    pub open_code_testing: bool,
+    pub persona_development: bool,
+    pub vm_host: bool,
+    pub web_host: bool,
+    pub usb_downlink: bool,
+    pub git_server: bool,
+    pub router_usb_parent_power_on: bool,
+    pub preferred_wired_internet: bool,
+    pub headroom: bool,
+    pub memory_ceiling: bool,
+    pub battery_care: bool,
+    pub media_center: bool,
+}
+
+/// What a user has enabled on the viewpoint node, one boolean per user
+/// capability; all false when the user has no entry for that node.
+#[derive(
+    rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, Default, PartialEq, Serialize,
+)]
+#[serde(rename_all = "camelCase")]
+pub struct EnabledUserCapabilities {
+    pub agent_stack: bool,
+    pub codex_candidate: bool,
+    pub stable_codex: bool,
+    pub nexus_development: bool,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
@@ -309,6 +391,16 @@ pub enum Capability {
         interface: String,
     },
     Headroom(HeadroomView),
+    MemoryCeiling(MemoryCeilingView),
+    BatteryCare(BatteryCareView),
+    MediaCenter(MediaCenterView),
+}
+
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaCenterView {
+    /// `AtBoot` or `ByHand`.
+    pub startup: String,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
@@ -349,6 +441,10 @@ pub struct User {
     /// entry whose node is the viewpoint, empty when there is none. Drives
     /// the CriomOS agent stack and codex-next candidate server.
     pub capabilities: Vec<String>,
+    /// The same capabilities, one boolean each.
+    pub has_enabled: EnabledUserCapabilities,
+    /// Which magnitudes the user's size reaches.
+    pub size_at_least: MagnitudeAtLeast,
     pub email_address: String,
     pub matrix_id: String,
     pub git_signing_key: Option<String>,

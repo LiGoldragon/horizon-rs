@@ -441,6 +441,46 @@ pub struct Headroom {
     pub high_watermark: HighWatermark,
 }
 #[rustfmt::skip]
+pub type UserShare = Percent;
+#[rustfmt::skip]
+pub type SystemShare = Percent;
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+pub struct MemoryCeiling {
+    pub user_share: UserShare,
+    pub system_share: SystemShare,
+}
+#[rustfmt::skip]
+pub type Days = i64;
+#[rustfmt::skip]
+pub type Resume = Percent;
+#[rustfmt::skip]
+pub type Limit = Percent;
+#[rustfmt::skip]
+pub type FullEvery = Days;
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+pub struct BatteryCare {
+    pub resume: Resume,
+    pub limit: Limit,
+    pub full_every: FullEvery,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+pub enum MediaCenterStartup {
+    AtBoot,
+    ByHand,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+pub struct MediaCenter {
+    pub media_center_startup: MediaCenterStartup,
+}
+#[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
 pub struct RouterUsbParentPowerIdentity {
@@ -513,6 +553,9 @@ pub enum NodeCapability {
     RouterUsbParentPowerOn(std::vec::Vec<RouterUsbParentPowerIdentity>),
     PreferredWiredInternet(Interface),
     Headroom(Headroom),
+    MemoryCeiling(MemoryCeiling),
+    BatteryCare(BatteryCare),
+    MediaCenter(MediaCenter),
 }
 #[rustfmt::skip]
 pub type Capabilities = std::vec::Vec<NodeCapability>;
@@ -545,6 +588,7 @@ pub enum UserCapability {
     AgentStack,
     CodexCandidate,
     StableCodex,
+    NexusDevelopment,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]

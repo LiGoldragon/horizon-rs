@@ -73,6 +73,8 @@ impl Projecting for HorizonDefinition {
             }
         }
         nodes.validate_headroom()?;
+        nodes.validate_memory_ceiling()?;
+        nodes.validate_battery_care()?;
         let trust = &self.cluster_definition.cluster_trust;
         nodes.retain(|name, definition| {
             !matches!(
