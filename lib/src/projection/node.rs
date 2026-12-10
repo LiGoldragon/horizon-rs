@@ -162,16 +162,15 @@ impl NodeGraph for NodeDefinitions {
                     NodeCapability::BatteryPowerPolicy(policy) => Some(policy),
                     _ => None,
                 });
-            if let Some(policy) = policies.next() {
-                if policies.next().is_some()
+            if let Some(policy) = policies.next()
+                && (policies.next().is_some()
                     || !(0..=100).contains(&policy.low)
                     || !(0..=100).contains(&policy.critical)
                     || !(0..=100).contains(&policy.action)
                     || policy.low <= policy.critical
-                    || policy.critical <= policy.action
-                {
-                    return Err(Error::InvalidBatteryPowerPolicy { node: name.clone() });
-                }
+                    || policy.critical <= policy.action)
+            {
+                return Err(Error::InvalidBatteryPowerPolicy { node: name.clone() });
             }
         }
         Ok(())

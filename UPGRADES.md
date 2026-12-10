@@ -1,3 +1,16 @@
+# 0.23.1 — built on build-base
+
+The flake builds from build-base: every crate is its own derivation from the
+committed `Cargo.nix` (with `crate-hashes.json`), and nixpkgs, the toolchain
+and the crate builds are build-base's, shared with every active repository.
+The only flake input is the bare `github:LiGoldragon/build-base`. The gate is
+`checks.default`: `horizon-lib` and `horizon-cli` (their tests, compiled by
+clippy-driver under `-D warnings`), `cargo-nix`, `fmt`, and the two law
+checks. `packages.default` still carries `bin/horizon-cli` and
+`bin/horizon-compose`; `packages.horizon-compose` and `apps.horizon-compose`
+remain. `rust-toolchain.toml` and the crane metadata are gone. The library and
+its schema are unchanged from 0.23.0 apart from one collapsed `if`.
+
 # 0.23.0 — memory ceiling, battery care, media center, and booleans for Nix
 
 Three node capabilities are appended to the authored `NodeCapability`, after

@@ -2,9 +2,6 @@
 resolver = "3"
 members = ["lib", "cli"]
 
-[workspace.metadata.crane]
-name = "horizon"
-
 [workspace.dependencies]
 horizon-lib = { path = "lib" }
 
