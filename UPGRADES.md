@@ -1,3 +1,14 @@
+# 0.27.1 — the catalogue identifies three known silicon vendors
+
+Processor family names the CPU vendor, or the SoC vendor on a board.
+The [GMKtec EVO-X2](https://www.gmktec.com/blogs/news/gmktec-unveils-evo-x2-at-computex-2025)
+is Amd; the [ROCK64](https://wiki.pine64.org/wiki/ROCK64) is Rockchip;
+the [Pi 3 Model B](https://www.raspberrypi.com/products/raspberry-pi-3-model-b/) is Broadcom.
+On those models a declaration to the contrary now returns
+`HardwareProcessorConflict`. The generic x86-64 model still has no known vendor.
+No archive, contract, or per-machine declaration changed. Recompose the
+definition with the 0.27.1 catalogue to use these corrected facts.
+
 # 0.27.0 — processor and parts are machine facts
 
 `Hardware` now ends with the installed parts vector followed by

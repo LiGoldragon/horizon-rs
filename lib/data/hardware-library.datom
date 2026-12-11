@@ -1,9 +1,9 @@
 {
   [
     { all-x86-64 X86_64 None GenericX86 None }
-    { «GMKtec EVO-X2» X86_64 None Evo Some.X2 }
-    { rock64 Arm64 None Rock64 None }
-    { rpi3B Arm64 None RaspberryPi Some.3B }
+    { «GMKtec EVO-X2» X86_64 Some.Amd Evo Some.X2 }
+    { rock64 Arm64 Some.Rockchip Rock64 None }
+    { rpi3B Arm64 Some.Broadcom RaspberryPi Some.3B }
     { ThinkPadE15Gen2Intel X86_64 Some.Intel ThinkPad Some.E15Gen2 }
     { ThinkPadT14Gen2Intel X86_64 Some.Intel ThinkPad Some.T14Gen2 }
     { ThinkPadT14Gen5Intel X86_64 Some.Intel ThinkPad Some.T14Gen5 }

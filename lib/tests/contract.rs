@@ -1027,6 +1027,40 @@ fn the_processor_conflict_names_the_node_and_both_families() {
     ));
 }
 
+fn assert_known_silicon_vendor(model: &str, architecture: Architecture, vendor: &str) {
+    let library = reference_library();
+    let mut host = installation();
+    let MachineDefinition::Metal(metal) = &mut host.machine_definition else {
+        unreachable!()
+    };
+    metal.architecture = architecture;
+    metal.hardware.model_name_option = Some(ModelName(model.into()));
+    metal.hardware.processor_family_option = Some(ProcessorFamily("Intel".into()));
+    assert!(matches!(
+        library.requirements(&host),
+        Err(Error::HardwareProcessorConflict { node, declared, catalogued })
+            if node == "zeus" && declared.0 == "Intel" && catalogued.0 == vendor
+    ));
+    let MachineDefinition::Metal(metal) = &mut host.machine_definition else {
+        unreachable!()
+    };
+    metal.hardware.processor_family_option = Some(ProcessorFamily(vendor.into()));
+    assert!(!library.requirements(&host).unwrap().needs_intel_microcode);
+}
+
+#[test]
+fn evo_x2_rejects_a_non_amd_processor() {
+    assert_known_silicon_vendor("GMKtec EVO-X2", Architecture::X86_64, "Amd");
+}
+#[test]
+fn rock64_rejects_a_non_rockchip_processor() {
+    assert_known_silicon_vendor("rock64", Architecture::Arm64, "Rockchip");
+}
+#[test]
+fn pi_3b_rejects_a_non_broadcom_processor() {
+    assert_known_silicon_vendor("rpi3B", Architecture::Arm64, "Broadcom");
+}
+
 #[test]
 fn a_rule_with_no_criteria_applies_to_all_metal_but_never_to_a_guest() {
     let library = HardwareLibrary {
