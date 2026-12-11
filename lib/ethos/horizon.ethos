@@ -101,7 +101,9 @@ Signal
   ; the node's keyboard and compressed swap
   NodeEnvironment.{ Keyboard Option<CompressedSwap> }
   ; an installed node's bootloader, disks and swap devices
-  Installation.{ Bootloader ⟦DiskLayout⟧ ⟦SwapDevice⟧ }
+  ResumeOffset.Integer
+  ResumeTarget.{ DevicePath Option<ResumeOffset> }
+  Installation.{ Bootloader ⟦DiskLayout⟧ ⟦SwapDevice⟧ Option<ResumeTarget> }
   ; a live node carries no persistent layout
   LiveDefinition.{}
   ; whether a node runs live or installed
@@ -189,9 +191,59 @@ Signal
   ClusterDefinition.{ ClusterName ClusterNodes GenericNodeNames Users Domains ClusterTrust }
   ; the generic node catalogue and the domain settings
   HorizonConfiguration.{ GenericNodes DomainConfiguration }
-  ; the composed definition: configuration and cluster
-  HorizonDefinition.{ HorizonConfiguration ClusterDefinition }
-  ; the configuration path and the cluster definition path
-  CompositionRequest.{ String String }
+  ; The library is an authored input to composition. A model key in cluster
+  ; data names an entry. Rules match the processor, product, variant and parts
+  ; named there; they do not guess an identity from the spelling of the key.
+  ProcessorFamily.String
+  ProductModel.String
+  ProductVariant.String
+  HardwarePart.String
+  ChipGeneration.Integer
+  ModelIdentity.{ ModelName Architecture Option<ProcessorFamily> ProductModel Option<ProductVariant> ⟦HardwarePart⟧ }
+  HardwareCriterion.[ Processor.ProcessorFamily Model.ProductModel Variant.{ ProductModel ProductVariant } Part.HardwarePart SinceGeneration.ChipGeneration HardwareVideo ]
+  WakeSources.{ Acpi.⟦String⟧ Pci.⟦String⟧ Ethernet.⟦String⟧ }
+  HardwareFix.[
+    NeedsIntelMicrocode
+    UsesIntelTools
+    NeedsAcpiCall
+    UsesThinkpadFanControl
+    NeedsThinkpadThermalGuard
+    NeedsIntelThrottlingFix
+    NeedsSofFirmware
+    NeedsLinuxFirmware
+    NeedsRaspberryPiWirelessFirmware
+    LoadsNvme
+    LoadsMt7925e
+    LoadsThunderbolt
+    LoadsSdMod
+    LoadsI915
+    LoadsUsbStorage
+    LoadsRtsxPciSdmmc
+    UsesAmdGpuDriver
+    NeedsAmdGpuSuspendWorkaround
+    NeedsAmdGpuRecovery
+    NeedsAmdPanelWorkaround
+    UsesIntelVaapiDriver
+    UsesIntelMediaDriver
+    NeedsVplRuntime
+    DisablesThinkpadPowerLed
+    NeedsMhiBlacklisted
+    NeedsIpu6Blacklisted
+    DisablesAuxMultiplexing
+    DisablesEcWakeup
+    NeedsAcpiGpe6dMasked
+    NeedsRpi3bBootParameters
+    DisablesXhciPciWake
+    HibernatesOnBattery
+    HasModelAudioOutput
+    SuppressesSpuriousWake.WakeSources ]
+  HardwareRule.{ ⟦HardwareCriterion⟧ ⟦HardwareFix⟧ }
+  HardwareLibrary.{ ⟦ModelIdentity⟧ ⟦HardwareRule⟧ }
+  ; all three inputs travel together; projection never consults daemon-local files
+  HorizonDefinition.{ HorizonConfiguration ClusterDefinition HardwareLibrary }
+  ConfigurationPath.String
+  ClusterPath.String
+  HardwareLibraryPath.String
+  CompositionRequest.{ ConfigurationPath ClusterPath HardwareLibraryPath }
   ; the one command horizon-compose takes
   CompositionCommand.( Compose.CompositionRequest ) ]

@@ -6,7 +6,7 @@ catalogues, cluster-owned membership/facts, and consumers such as Lojix.
 `HorizonConfiguration` carries generic node definitions and domain settings.
 `ClusterDefinition` carries local nodes, explicit selected generic names,
 users, domains, and trust. `horizon-compose` accepts exactly one typed
-`Compose.{ configuration-path cluster-definition-path }` request and writes
+`Compose.{ configuration-path cluster-definition-path hardware-library-path }` request and writes
 the validated one-file `HorizonDefinition`. `HorizonDefinition::project(node)`
 resolves only selected generic names before producing the selected projection.
 

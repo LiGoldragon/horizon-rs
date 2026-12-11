@@ -1,16 +1,21 @@
 # Horizon Datom contract
 
-Horizon materializes exactly one `HorizonDefinition` from two explicit typed
+Horizon materializes exactly one `HorizonDefinition` from three explicit typed
 documents. `HorizonConfiguration` is an external catalogue of generic nodes
 and domain configuration. `ClusterDefinition` owns cluster-local nodes,
 selected generic node names, users, domains, and trust. A catalogue entry is
 not a cluster member until its name appears in `generic_node_names`.
 
-`horizon-compose 'Compose.{ configuration.datom cluster-definition.datom }'`
-decodes both documents, rejects unknown/duplicate selections and name
+`horizon-compose 'Compose.{ configuration.datom cluster-definition.datom hardware-library.datom }'`
+decodes all three documents, rejects unknown/duplicate selections and name
 collisions, and writes canonical `HorizonDefinition` Datom. Consumers decode
-that one file with `horizon_lib::decode`, then call
+that one file with `HorizonDefinition::decode`, then call
 `definition.project(node_name)`.
+
+`HardwareLibrary` supplies model identities and rules. Projection uses each metal
+node’s own identity, not the name of a node or the hardware of a VM host.
+The projected fix booleans carry no rule or product name. An installation’s
+resume target and optional file offset are its own data, not a hardware rule.
 
 `NodeDefinition` has a `Live` or `Installation` variant. Only Installation
 carries bootloader, persistent disks, and persistent swap. Keyboard and

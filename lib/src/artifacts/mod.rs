@@ -8,11 +8,11 @@ mod writer_019;
 #[path = "frozen/writer_020.rs"]
 mod writer_020;
 
-use canonicalizing::Canonicalizing;
+use canonicalizing::WithHardwareLibrary;
 
 #[cfg(feature = "datom")]
 use crate::DatomDecoding;
-use crate::HorizonDefinition;
+use crate::{HardwareLibrary, HorizonDefinition};
 
 /// The exact Horizon source revision of an artifact's writer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,11 +66,17 @@ pub enum ConversionError {
 pub trait ConvertingHorizonArtifact {
     /// Select one frozen reader before parsing any bytes and convert its
     /// typed value to the canonical definition. Never mutates the artifact.
-    fn convert(&self) -> Result<HorizonDefinition, ConversionError>;
+    fn convert(
+        &self,
+        hardware_library: HardwareLibrary,
+    ) -> Result<HorizonDefinition, ConversionError>;
 }
 
 impl ConvertingHorizonArtifact for HorizonArtifact<'_> {
-    fn convert(&self) -> Result<HorizonDefinition, ConversionError> {
+    fn convert(
+        &self,
+        hardware_library: HardwareLibrary,
+    ) -> Result<HorizonDefinition, ConversionError> {
         let first = self
             .provenance
             .first()
@@ -86,11 +92,11 @@ impl ConvertingHorizonArtifact for HorizonArtifact<'_> {
         match FrozenWriter::try_from(first.writer)? {
             FrozenWriter::Running019 => {
                 writer_019::HorizonDefinition::read(first.encoding, self.bytes)
-                    .map(Canonicalizing::canonicalize)
+                    .map(|definition| definition.with_library(hardware_library))
             }
             FrozenWriter::Public020 => {
                 writer_020::HorizonDefinition::read(first.encoding, self.bytes)
-                    .map(Canonicalizing::canonicalize)
+                    .map(|definition| definition.with_library(hardware_library))
             }
         }
     }

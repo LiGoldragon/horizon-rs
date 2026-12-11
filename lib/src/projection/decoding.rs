@@ -44,6 +44,11 @@ impl DatomDecoding for ClusterDefinition {
     const BUDGET: i64 = 16_384;
 }
 
+/// The model catalogue and hardware rules that accompany this proposal.
+impl DatomDecoding for HardwareLibrary {
+    const BUDGET: i64 = <HorizonConfiguration as DatomDecoding>::BUDGET;
+}
+
 /// The sole typed command accepted by `horizon-compose`.
 impl DatomDecoding for CompositionCommand {
     const BUDGET: i64 = 1_024;

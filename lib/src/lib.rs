@@ -2,10 +2,12 @@
 
 pub mod artifacts;
 pub mod generated;
+pub mod hardware;
 pub mod model;
 pub mod projection;
 
 pub use generated::horizon::*;
+pub use hardware::*;
 pub use model::*;
 pub use projection::*;
 
@@ -16,6 +18,10 @@ mod portable_tests {
     #[test]
     fn horizon_definition_crosses_a_portable_archive_without_datom() {
         let definition = HorizonDefinition {
+            hardware_library: HardwareLibrary {
+                model_identity_vector: vec![],
+                hardware_rule_vector: vec![],
+            },
             horizon_configuration: HorizonConfiguration {
                 generic_nodes: GenericNodes(vec![]),
                 domain_configuration: DomainConfiguration {

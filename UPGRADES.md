@@ -1,3 +1,36 @@
+# 0.25.0 — a hardware library in each proposal
+
+`Compose.{ configuration-path cluster-path hardware-library-path }` takes
+three explicit inputs. The reference library is `lib/data/hardware-library.datom`.
+The composed `HorizonDefinition` appends that library to its previous two
+fields. A proposal is self-contained: projecting it does not read a path
+or substitute the catalogue from the running binary.
+
+Each metal node looks up the identity for its authored model and architecture;
+a duplicate identity is ambiguous and rejected. Rules select processor family,
+product, a variant within a product, parts, generation and HardwareVideo.
+The resulting boolean for each fix appears on the node and its peers, with the
+ordered ACPI, PCI and Ethernet names for wake suppression. Guests do not
+inherit their host’s fixes. Unmatched metal retains its authored facts; no
+model is assumed and nothing is scanned. The catalogue does not infer attached
+MS2130 units. `isDedicatedNixBuilder` names the same eligibility already used
+to build `builderConfigs`.
+
+Append a fourth position to every `Installation`: `None` or
+`Some.{ backing-device Option<swap-file-offset> }`. This projects as
+`installation.resume`. Live nodes have no installation. Neither a model nor
+a disk layout is evidence of a physical swap-file offset; carry a documented
+value on its own installation only.
+
+The 0.24 composer and proposals are not interchangeable with this format.
+Convert authored data, pass the library in the composer call, and pin the
+paired producers and readers together. For standalone artifacts from the two
+authenticated older writers, `HorizonArtifact::convert` now takes a
+`HardwareLibrary` chosen by its caller; neither writer records a resume target.
+This is **not** an upgrade procedure for embedded Lojix Matrix rows: the
+consumer needs a separate, versioned migration from its actual previous writer
+before it opens that store. Do not install a changed Horizon pin alone.
+
 # 0.24.0 — onto Ethos Zero 36.0.0, Datom Codec 0.40.0 and Protos 0.37.0
 
 Breaking, in the Rust API and in the archived layout of `HorizonDefinition`.

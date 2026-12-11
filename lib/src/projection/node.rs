@@ -406,16 +406,31 @@ impl MachineProjection for MachineDefinition {
 pub(crate) trait NodeProjection {
     /// The node's own facts as a view; cluster-relative facts stay empty
     /// until [`super::viewpoint::NodeDeriving::derive`] fills them.
-    fn project_in(&self, nodes: &NodeDefinitions) -> Result<Node, Error>;
+    fn project_in(&self, nodes: &NodeDefinitions, library: &HardwareLibrary)
+    -> Result<Node, Error>;
 }
 
 impl NodeProjection for NodeDefinition {
-    fn project_in(&self, nodes: &NodeDefinitions) -> Result<Node, Error> {
+    fn project_in(
+        &self,
+        nodes: &NodeDefinitions,
+        library: &HardwareLibrary,
+    ) -> Result<Node, Error> {
         let (variant, installation) = match &self.node_variant {
             NodeVariant::Live(_) => ("Live".to_owned(), None),
             NodeVariant::Installation(value) => (
                 "Installation".to_owned(),
                 Some(InstallationView {
+                    resume: value
+                        .resume_target_option
+                        .as_ref()
+                        .map(|target| ResumeView {
+                            device: target.device_path.0.clone(),
+                            swap_file_offset: target
+                                .resume_offset_option
+                                .as_ref()
+                                .map(|offset| offset.0),
+                        }),
                     bootloader: value.bootloader.name().to_owned(),
                     disks: value
                         .disk_layout_vector
@@ -456,6 +471,8 @@ impl NodeProjection for NodeDefinition {
         });
         let size = self.first_magnitude.name();
         Ok(Node {
+            hardware_requirements: library.requirements(self),
+            is_dedicated_nix_builder: false,
             name: self.node_name.0.clone(),
             is_live: installation.is_none(),
             is_installation: installation.is_some(),

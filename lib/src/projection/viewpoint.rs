@@ -98,6 +98,7 @@ impl NodeDeriving for Node {
             && online
             && self.is_fully_trusted
             && self.has_base_public_keys;
+        self.is_dedicated_nix_builder = center && self.is_remote_nix_builder;
         self.is_dispatcher =
             !center && self.is_fully_trusted && !matches!(self.size.as_str(), "Zero");
         self.is_nix_cache = self
@@ -154,7 +155,7 @@ impl NodeDeriving for Node {
     fn fill_viewpoint(&mut self, ex_nodes: &BTreeMap<String, Node>, users: &[User]) {
         self.builder_configs = ex_nodes
             .values()
-            .filter(|node| node.behaves_as.center && node.is_remote_nix_builder)
+            .filter(|node| node.is_dedicated_nix_builder)
             .map(NodeDeriving::builder_config)
             .collect();
         self.cache_urls = ex_nodes

@@ -1,4 +1,4 @@
-//! Composing the two authored documents, and projecting one node's Horizon.
+//! Composing the authored catalogues and cluster, and projecting one node's Horizon.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,19 +19,28 @@ pub struct ResolvedCluster {
     pub users_by_node: BTreeMap<String, Vec<User>>,
 }
 
-/// Combining the generic-node catalogue with one cluster's own definition.
+/// Combining the generic nodes, one cluster, and its selected hardware policy.
 pub trait Composing {
-    /// Combines the two explicit source documents and validates the
+    /// Combines the three explicit source documents and validates the
     /// membership seam before a consumer can receive the resulting
     /// single-file document.
-    fn compose(self, cluster: ClusterDefinition) -> Result<HorizonDefinition, Error>;
+    fn compose(
+        self,
+        cluster: ClusterDefinition,
+        hardware_library: HardwareLibrary,
+    ) -> Result<HorizonDefinition, Error>;
 }
 
 impl Composing for HorizonConfiguration {
-    fn compose(self, cluster: ClusterDefinition) -> Result<HorizonDefinition, Error> {
+    fn compose(
+        self,
+        cluster: ClusterDefinition,
+        hardware_library: HardwareLibrary,
+    ) -> Result<HorizonDefinition, Error> {
         let definition = HorizonDefinition {
             horizon_configuration: self,
             cluster_definition: cluster,
+            hardware_library,
         };
         definition.resolve()?;
         Ok(definition)
@@ -51,6 +60,7 @@ pub trait Projecting {
 
 impl Projecting for HorizonDefinition {
     fn resolve(&self) -> Result<ResolvedCluster, Error> {
+        self.hardware_library.validate_identities()?;
         let generic = self
             .horizon_configuration
             .generic_nodes
@@ -99,7 +109,7 @@ impl Projecting for HorizonDefinition {
             .unwrap_or_else(|| format!("{}.criome.net", self.cluster_definition.cluster_name.0));
         let mut users_by_node = BTreeMap::new();
         for (name, definition) in &nodes {
-            let mut node = definition.project_in(&nodes)?;
+            let mut node = definition.project_in(&nodes, &self.hardware_library)?;
             node.derive(
                 &self.cluster_definition.cluster_name.0,
                 &self.horizon_configuration.domain_configuration.string,
@@ -146,9 +156,14 @@ impl Projecting for HorizonDefinition {
             .nodes
             .iter()
             .filter(|(name, _)| name.as_str() != node)
-            .map(|(name, definition)| Ok((name.clone(), definition.project_in(&resolved.nodes)?)))
+            .map(|(name, definition)| {
+                Ok((
+                    name.clone(),
+                    definition.project_in(&resolved.nodes, &self.hardware_library)?,
+                ))
+            })
             .collect::<Result<_, Error>>()?;
-        let mut projected_node = definition.project_in(&resolved.nodes)?;
+        let mut projected_node = definition.project_in(&resolved.nodes, &self.hardware_library)?;
         let internal_suffix = self
             .horizon_configuration
             .domain_configuration

@@ -196,6 +196,7 @@ fn installation() -> NodeDefinition {
     node(
         "zeus",
         NodeVariant::Installation(Installation {
+            resume_target_option: None,
             bootloader: Bootloader::Uefi,
             disk_layout_vector: vec![DiskLayout {
                 device_path: text("/dev/nvme0n1p1"),
@@ -265,6 +266,10 @@ fn external_vm() -> NodeDefinition {
 
 fn definition(selected: Vec<String>, local_nodes: Vec<NodeDefinition>) -> HorizonDefinition {
     HorizonDefinition {
+        hardware_library: HardwareLibrary {
+            model_identity_vector: vec![],
+            hardware_rule_vector: vec![],
+        },
         horizon_configuration: HorizonConfiguration {
             generic_nodes: GenericNodes(vec![graphical_live(), minimal_live()]),
             domain_configuration: DomainConfiguration {
@@ -426,12 +431,9 @@ fn frozen_datom_with_a_motherboard_preserves_the_hardware_positions() {
     // Synthetic frozen artifacts keep their six-position Hardware record,
     // including the motherboard that 0.24 removes. The other positions prove
     // conversion drops that one position rather than shifting its peers.
-    let mut source = definition(Vec::new(), vec![installation()]);
-    source.horizon_configuration.generic_nodes.0.clear();
-    source.cluster_definition.users.0.clear();
-    let current = encode(&source);
-    let without_motherboard = "{ 16 Some.ThinkPadT14Gen5Intel Some.12 Some.32 Some.home-lab }";
-    assert!(current.contains(without_motherboard), "{current}");
+    let library = HardwareLibrary::decode(include_str!("../data/hardware-library.datom")).unwrap();
+    // The old outer definition has TWO fields; Installation has THREE, not four.
+    let fixture = "{ { [] { criome [] } } { synthetic [ { zeus Installation.{ Uefi [] [] } Max Max Metal.{ X86_64 { 16 Some.ThinkPadT14Gen5Intel MOTHERBOARD Some.12 Some.32 Some.home-lab } } { Qwerty None } { [] None None [] None } { fixture None None } Some.True [] None } ] [] [] [] { Max [] [] [] } } }";
     for (revision, motherboard) in [
         (
             include_str!("../ethos/legacy/writer_019.revision"),
@@ -442,10 +444,11 @@ fn frozen_datom_with_a_motherboard_preserves_the_hardware_positions() {
             "Undefined",
         ),
     ] {
-        let with_motherboard = format!(
-            "{{ 16 Some.ThinkPadT14Gen5Intel Some.{motherboard} Some.12 Some.32 Some.home-lab }}"
+        let frozen = fixture.replace("MOTHERBOARD", &format!("Some.{motherboard}"));
+        assert!(
+            HorizonDefinition::decode(&frozen).is_err(),
+            "the current reader must not accept the historical six-position Hardware record"
         );
-        let frozen = current.replacen(without_motherboard, &with_motherboard, 1);
         let provenance = [ArtifactProvenance {
             writer: WriterRevision(revision),
             encoding: ArtifactEncoding::Datom,
@@ -455,11 +458,26 @@ fn frozen_datom_with_a_motherboard_preserves_the_hardware_positions() {
             bytes: frozen.as_bytes(),
             provenance: &provenance,
         }
-        .convert()
+        .convert(library.clone())
         .expect("the frozen artifact converts");
         let projected = converted
             .project("zeus")
             .expect("the converted node projects");
+        assert!(
+            projected
+                .node
+                .hardware_requirements
+                .needs_thinkpad_thermal_guard
+        );
+        assert!(
+            projected
+                .node
+                .installation
+                .as_ref()
+                .unwrap()
+                .resume
+                .is_none()
+        );
         assert_eq!(projected.node.machine.hardware.cores, 16);
         assert_eq!(
             projected.node.machine.hardware.model.as_deref(),
@@ -572,6 +590,183 @@ fn unselected_catalogue_node_is_not_cluster_membership() {
     assert!(
         matches!(definition.project("live-install"), Err(Error::UnknownNode(name)) if name == "live-install")
     );
+}
+
+#[test]
+fn hardware_lookup_applies_each_selector_without_inventing_facts() {
+    let mut metal = installation();
+    metal
+        .capabilities
+        .0
+        .push(NodeCapability::HardwareVideo(NoSettings {}));
+    let identity = ModelIdentity {
+        model_name: text("ThinkPadT14Gen5Intel"),
+        architecture: Architecture::X86_64,
+        processor_family_option: Some(ProcessorFamily(text("Intel"))),
+        product_model: ProductModel(text("T14")),
+        product_variant_option: Some(ProductVariant(text("Gen5"))),
+        hardware_part_vector: vec![HardwarePart(text("fixture-part"))],
+    };
+    let rules = vec![
+        (
+            HardwareCriterion::Processor(ProcessorFamily(text("Intel"))),
+            HardwareFix::NeedsIntelMicrocode,
+        ),
+        (
+            HardwareCriterion::Model(ProductModel(text("T14"))),
+            HardwareFix::UsesIntelTools,
+        ),
+        (
+            HardwareCriterion::Variant(Variant_Data {
+                product_model: ProductModel(text("T14")),
+                product_variant: ProductVariant(text("Gen5")),
+            }),
+            HardwareFix::LoadsNvme,
+        ),
+        (
+            HardwareCriterion::Part(HardwarePart(text("fixture-part"))),
+            HardwareFix::LoadsUsbStorage,
+        ),
+        (
+            HardwareCriterion::SinceGeneration(ChipGeneration(12)),
+            HardwareFix::NeedsLinuxFirmware,
+        ),
+        (
+            HardwareCriterion::HardwareVideo,
+            HardwareFix::UsesIntelVaapiDriver,
+        ),
+    ];
+    let library = HardwareLibrary {
+        model_identity_vector: vec![identity],
+        hardware_rule_vector: rules
+            .into_iter()
+            .map(|(criterion, fix)| HardwareRule {
+                hardware_criterion_vector: vec![criterion],
+                hardware_fix_vector: vec![fix],
+            })
+            .collect(),
+    };
+    let mut catalogued = definition(Vec::new(), vec![metal]);
+    catalogued.hardware_library = library;
+    let requirements = catalogued
+        .project("zeus")
+        .expect("catalogued hardware projects")
+        .node
+        .hardware_requirements;
+    assert!(requirements.needs_intel_microcode);
+    assert!(requirements.uses_intel_tools);
+    assert!(requirements.loads_nvme);
+    assert!(requirements.loads_usb_storage);
+    assert!(requirements.needs_linux_firmware);
+    assert!(requirements.uses_intel_vaapi_driver);
+    assert!(requirements.wake_suppression.acpi.is_empty());
+    assert!(!requirements.needs_acpi_call);
+    // Changing one catalogue selector changes only the rule that names it.
+    if let Some(identity) = catalogued
+        .hardware_library
+        .model_identity_vector
+        .first_mut()
+    {
+        identity.product_variant_option = Some(ProductVariant(text("Gen4")));
+    }
+    let changed_requirements = catalogued
+        .project("zeus")
+        .expect("variant change projects")
+        .node
+        .hardware_requirements;
+    assert!(changed_requirements.uses_intel_tools);
+    assert!(!changed_requirements.loads_nvme);
+    assert!(changed_requirements.loads_usb_storage);
+    if let Some(identity) = catalogued
+        .hardware_library
+        .model_identity_vector
+        .first_mut()
+    {
+        identity.product_model = ProductModel(text("T14-other"));
+    }
+    let changed_requirements = catalogued
+        .project("zeus")
+        .expect("model change projects")
+        .node
+        .hardware_requirements;
+    assert!(!changed_requirements.uses_intel_tools);
+    assert!(!changed_requirements.loads_nvme);
+    assert!(changed_requirements.needs_intel_microcode);
+    if let Some(identity) = catalogued
+        .hardware_library
+        .model_identity_vector
+        .first_mut()
+    {
+        identity.hardware_part_vector.clear();
+    }
+    let changed_requirements = catalogued
+        .project("zeus")
+        .expect("part change projects")
+        .node
+        .hardware_requirements;
+    assert!(!changed_requirements.loads_usb_storage);
+    assert!(changed_requirements.needs_intel_microcode);
+    // An unrecognised model is deliberately left untouched rather than
+    // receiving a baseline machine's inferred requirements.
+    let mut unknown = installation();
+    if let MachineDefinition::Metal(data) = &mut unknown.machine_definition {
+        data.hardware.model_name_option = Some(text("unknown-model"));
+    }
+    let mut unknown_definition = definition(Vec::new(), vec![unknown]);
+    unknown_definition.hardware_library = catalogued.hardware_library.clone();
+    let unknown_requirements = unknown_definition
+        .project("zeus")
+        .expect("unknown model projects")
+        .node
+        .hardware_requirements;
+    assert_eq!(unknown_requirements, HardwareRequirements::default());
+}
+
+#[test]
+fn hardware_identity_is_unique_within_architecture() {
+    let mut source = definition(Vec::new(), vec![installation()]);
+    let mut library =
+        HardwareLibrary::decode(include_str!("../data/hardware-library.datom")).unwrap();
+    let mut parallel = library.model_identity_vector[0].clone();
+    parallel.architecture = Architecture::Arm64;
+    library.model_identity_vector.push(parallel);
+    source.hardware_library = library.clone();
+    assert!(source.resolve().is_ok());
+    library
+        .model_identity_vector
+        .push(library.model_identity_vector[0].clone());
+    source.hardware_library = library.clone();
+    assert!(matches!(
+        source.resolve(),
+        Err(Error::DuplicateHardwareModel { .. })
+    ));
+    assert!(matches!(
+        source
+            .horizon_configuration
+            .compose(source.cluster_definition, library),
+        Err(Error::DuplicateHardwareModel { .. })
+    ));
+}
+
+#[test]
+fn resume_is_reported_from_the_installation_and_no_other_source() {
+    let mut host = installation();
+    let NodeVariant::Installation(layout) = &mut host.node_variant else {
+        unreachable!()
+    };
+    layout.resume_target_option = Some(ResumeTarget {
+        device_path: text("/dev/a"),
+        resume_offset_option: Some(ResumeOffset(117)),
+    });
+    let mut source = definition(Vec::new(), vec![host, local_vm()]);
+    source.hardware_library =
+        HardwareLibrary::decode(include_str!("../data/hardware-library.datom")).unwrap();
+    let node = source.project("zeus").unwrap();
+    let resume = node.node.installation.unwrap().resume.unwrap();
+    assert_eq!(resume.device, "/dev/a");
+    assert_eq!(resume.swap_file_offset, Some(117));
+    let vm = &node.ex_nodes["mercury"];
+    assert_eq!(vm.hardware_requirements, HardwareRequirements::default());
 }
 
 #[test]
@@ -1215,7 +1410,7 @@ fn headroom_refuses_zero_negative_unordered_and_duplicate_policies() {
         ));
         let source = definition(vec![], vec![node]);
         assert!(matches!(
-            source.horizon_configuration.compose(source.cluster_definition),
+            source.horizon_configuration.compose(source.cluster_definition, source.hardware_library),
             Err(Error::InvalidHeadroom { node }) if node == name
         ));
     }
@@ -1418,7 +1613,7 @@ fn memory_ceiling_refuses_out_of_range_shares_no_reserve_and_duplicates() {
             }));
         let source = definition(vec![], vec![node]);
         assert!(matches!(
-            source.horizon_configuration.compose(source.cluster_definition),
+            source.horizon_configuration.compose(source.cluster_definition, source.hardware_library),
             Err(Error::InvalidMemoryCeiling { node }) if node == name
         ));
     }
@@ -1456,7 +1651,7 @@ fn battery_care_refuses_unordered_levels_a_level_above_full_and_duplicates() {
             }));
         let source = definition(vec![], vec![node]);
         assert!(matches!(
-            source.horizon_configuration.compose(source.cluster_definition),
+            source.horizon_configuration.compose(source.cluster_definition, source.hardware_library),
             Err(Error::InvalidBatteryCare { node }) if node == name
         ));
     }
@@ -1526,7 +1721,7 @@ fn media_center_refuses_opposite_and_identical_duplicate_startup_policies() {
         ]);
         let source = definition(vec![], vec![node]);
         assert!(matches!(
-            source.horizon_configuration.compose(source.cluster_definition),
+            source.horizon_configuration.compose(source.cluster_definition, source.hardware_library),
             Err(Error::DuplicateMediaCenter { node }) if node == name
         ));
     }
@@ -1661,14 +1856,14 @@ fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
 
 #[test]
 fn compose_command_reads_and_prints_with_its_head() {
-    let request =
-        "Compose.{ /etc/horizon/configuration.datom /etc/horizon/cluster-definition.datom }";
+    let request = "Compose.{ /etc/horizon/configuration.datom /etc/horizon/cluster-definition.datom /etc/horizon/library.datom }";
     let command = CompositionCommand::decode(request).expect("the Compose command reads");
     assert_eq!(
         command,
         CompositionCommand::Compose(CompositionRequest {
-            first_string: text("/etc/horizon/configuration.datom"),
-            second_string: text("/etc/horizon/cluster-definition.datom"),
+            configuration_path: ConfigurationPath(text("/etc/horizon/configuration.datom")),
+            cluster_path: ClusterPath(text("/etc/horizon/cluster-definition.datom")),
+            hardware_library_path: HardwareLibraryPath(text("/etc/horizon/library.datom")),
         })
     );
     assert_eq!(command.datomize(vec![]).protosize().compact(), request);

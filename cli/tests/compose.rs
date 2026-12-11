@@ -9,7 +9,7 @@ fn text(value: &str) -> String {
 }
 
 #[test]
-fn composer_materializes_one_validated_definition_from_two_explicit_files() {
+fn composer_materializes_one_validated_definition_from_three_explicit_files() {
     let directory = std::env::temp_dir().join(format!("horizon-compose-{}", std::process::id()));
     std::fs::create_dir_all(&directory).expect("temporary directory");
     let configuration_path = directory.join("configuration.datom");
@@ -45,16 +45,27 @@ fn composer_materializes_one_validated_definition_from_two_explicit_files() {
     )
     .expect("cluster fixture");
 
+    let library_path = directory.join("library.datom");
+    let hardware_library = HardwareLibrary {
+        model_identity_vector: vec![],
+        hardware_rule_vector: vec![],
+    };
+    std::fs::write(
+        &library_path,
+        hardware_library.datomize(vec![]).protosize().compact(),
+    )
+    .unwrap();
     let request = format!(
-        "Compose.{{ {} {} }}",
+        "Compose.{{ {} {} {} }}",
         configuration_path.display(),
-        cluster_path.display()
+        cluster_path.display(),
+        library_path.display()
     );
     let command = CompositionCommand::decode(request.as_ref()).expect("the command reads");
     assert_eq!(
         command.datomize(vec![]).protosize().compact(),
         request,
-        "the existing command text is unchanged"
+        "the three paths round trip in order"
     );
     let output = Command::new(env!("CARGO_BIN_EXE_horizon-compose"))
         .arg(&request)
@@ -67,6 +78,7 @@ fn composer_materializes_one_validated_definition_from_two_explicit_files() {
         String::from_utf8_lossy(&output.stderr)
     );
     let expected = HorizonDefinition {
+        hardware_library,
         horizon_configuration: configuration,
         cluster_definition: cluster,
     }
@@ -86,12 +98,11 @@ fn composer_refuses_a_minted_command_before_reading_any_file() {
     std::fs::create_dir_all(&directory).expect("temporary directory");
     let configuration_path = directory.join("configuration.datom");
     let cluster_path = directory.join("cluster-definition.datom");
-    std::fs::write(&configuration_path, "not read").expect("configuration fixture");
-    std::fs::write(&cluster_path, "not read").expect("cluster fixture");
     let request = format!(
-        "weaving.{{ {} {} }}",
+        "weaving.{{ {} {} {} }}",
         configuration_path.display(),
-        cluster_path.display()
+        cluster_path.display(),
+        directory.join("library.datom").display()
     );
     let output = Command::new(env!("CARGO_BIN_EXE_horizon-compose"))
         .arg(&request)
@@ -103,4 +114,32 @@ fn composer_refuses_a_minted_command_before_reading_any_file() {
     assert!(error.contains("parse composition request"), "{error}");
     assert!(!error.contains("HorizonConfiguration"), "{error}");
     assert!(output.stdout.is_empty());
+}
+
+#[test]
+fn composer_refuses_a_typed_command_with_a_missing_library_file() {
+    let directory = std::env::temp_dir().join(format!(
+        "horizon-compose-missing-library-{}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&directory).expect("temporary directory");
+    let configuration_path = directory.join("configuration.datom");
+    let cluster_path = directory.join("cluster-definition.datom");
+    std::fs::write(&configuration_path, "{ [] { criome [] } }").expect("configuration fixture");
+    std::fs::write(&cluster_path, "{ test [] [] [] [] { Max [] [] [] } }")
+        .expect("cluster fixture");
+    let request = format!(
+        "Compose.{{ {} {} {} }}",
+        configuration_path.display(),
+        cluster_path.display(),
+        directory.join("missing-library.datom").display()
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_horizon-compose"))
+        .arg(&request)
+        .output()
+        .expect("composer starts");
+    std::fs::remove_dir_all(&directory).expect("temporary directory cleanup");
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{error}");
+    assert!(error.contains("read HardwareLibrary"), "{error}");
 }

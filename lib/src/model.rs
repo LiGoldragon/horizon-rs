@@ -20,6 +20,9 @@ pub struct Horizon {
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Node {
+    #[serde(flatten)]
+    pub hardware_requirements: crate::HardwareRequirements,
+    pub is_dedicated_nix_builder: bool,
     pub name: String,
     pub variant: String,
     pub is_live: bool,
@@ -139,9 +142,17 @@ pub struct FixedLocationView {
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallationView {
+    pub resume: Option<ResumeView>,
     pub bootloader: String,
     pub disks: Vec<Disk>,
     pub swap_devices: Vec<SwapDeviceView>,
+}
+
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResumeView {
+    pub device: String,
+    pub swap_file_offset: Option<i64>,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]

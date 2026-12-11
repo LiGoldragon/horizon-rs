@@ -576,6 +576,23 @@ pub struct NodeEnvironment {
     pub compressed_swap_option: core::option::Option<CompressedSwap>,
 }
 #[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct ResumeOffset(pub i64);
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct ResumeTarget {
+    pub device_path: DevicePath,
+    pub resume_offset_option: core::option::Option<ResumeOffset>,
+}
+#[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "datom",
@@ -585,6 +602,7 @@ pub struct Installation {
     pub bootloader: Bootloader,
     pub disk_layout_vector: alloc::vec::Vec<DiskLayout>,
     pub swap_device_vector: alloc::vec::Vec<SwapDevice>,
+    pub resume_target_option: core::option::Option<ResumeTarget>,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
@@ -1191,6 +1209,173 @@ pub struct HorizonConfiguration {
     pub domain_configuration: DomainConfiguration,
 }
 #[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct ProcessorFamily(pub alloc::string::String);
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct ProductModel(pub alloc::string::String);
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct ProductVariant(pub alloc::string::String);
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct HardwarePart(pub alloc::string::String);
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct ChipGeneration(pub i64);
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct ModelIdentity {
+    pub model_name: ModelName,
+    pub architecture: Architecture,
+    pub processor_family_option: core::option::Option<ProcessorFamily>,
+    pub product_model: ProductModel,
+    pub product_variant_option: core::option::Option<ProductVariant>,
+    pub hardware_part_vector: alloc::vec::Vec<HardwarePart>,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct Variant_Data {
+    pub product_model: ProductModel,
+    pub product_variant: ProductVariant,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub enum HardwareCriterion {
+    Processor(ProcessorFamily),
+    Model(ProductModel),
+    Variant(Variant_Data),
+    Part(HardwarePart),
+    SinceGeneration(ChipGeneration),
+    HardwareVideo,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct Acpi(pub alloc::vec::Vec<alloc::string::String>);
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct Pci(pub alloc::vec::Vec<alloc::string::String>);
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct Ethernet(pub alloc::vec::Vec<alloc::string::String>);
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct WakeSources {
+    pub acpi: Acpi,
+    pub pci: Pci,
+    pub ethernet: Ethernet,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub enum HardwareFix {
+    NeedsIntelMicrocode,
+    UsesIntelTools,
+    NeedsAcpiCall,
+    UsesThinkpadFanControl,
+    NeedsThinkpadThermalGuard,
+    NeedsIntelThrottlingFix,
+    NeedsSofFirmware,
+    NeedsLinuxFirmware,
+    NeedsRaspberryPiWirelessFirmware,
+    LoadsNvme,
+    LoadsMt7925e,
+    LoadsThunderbolt,
+    LoadsSdMod,
+    LoadsI915,
+    LoadsUsbStorage,
+    LoadsRtsxPciSdmmc,
+    UsesAmdGpuDriver,
+    NeedsAmdGpuSuspendWorkaround,
+    NeedsAmdGpuRecovery,
+    NeedsAmdPanelWorkaround,
+    UsesIntelVaapiDriver,
+    UsesIntelMediaDriver,
+    NeedsVplRuntime,
+    DisablesThinkpadPowerLed,
+    NeedsMhiBlacklisted,
+    NeedsIpu6Blacklisted,
+    DisablesAuxMultiplexing,
+    DisablesEcWakeup,
+    NeedsAcpiGpe6dMasked,
+    NeedsRpi3bBootParameters,
+    DisablesXhciPciWake,
+    HibernatesOnBattery,
+    HasModelAudioOutput,
+    SuppressesSpuriousWake(WakeSources),
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct HardwareRule {
+    pub hardware_criterion_vector: alloc::vec::Vec<HardwareCriterion>,
+    pub hardware_fix_vector: alloc::vec::Vec<HardwareFix>,
+}
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct HardwareLibrary {
+    pub model_identity_vector: alloc::vec::Vec<ModelIdentity>,
+    pub hardware_rule_vector: alloc::vec::Vec<HardwareRule>,
+}
+#[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "datom",
@@ -1199,7 +1384,29 @@ pub struct HorizonConfiguration {
 pub struct HorizonDefinition {
     pub horizon_configuration: HorizonConfiguration,
     pub cluster_definition: ClusterDefinition,
+    pub hardware_library: HardwareLibrary,
 }
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct ConfigurationPath(pub alloc::string::String);
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct ClusterPath(pub alloc::string::String);
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(
+    feature = "datom",
+    derive(datom_codec::Datomizable, datom_codec::Compositional)
+)]
+pub struct HardwareLibraryPath(pub alloc::string::String);
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
@@ -1207,8 +1414,9 @@ pub struct HorizonDefinition {
     derive(datom_codec::Datomizable, datom_codec::Compositional)
 )]
 pub struct CompositionRequest {
-    pub first_string: alloc::string::String,
-    pub second_string: alloc::string::String,
+    pub configuration_path: ConfigurationPath,
+    pub cluster_path: ClusterPath,
+    pub hardware_library_path: HardwareLibraryPath,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash, datom_codec::OpenEnum)]

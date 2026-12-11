@@ -106,10 +106,29 @@ macro_rules! variants {
     )+};
 }
 
+/// Old proposals did not contain hardware policy. The converter provides the
+/// selected catalogue; a frozen installation has no recorded resume target.
+pub(super) trait WithHardwareLibrary {
+    fn with_library(
+        self,
+        hardware_library: canonical::HardwareLibrary,
+    ) -> canonical::HorizonDefinition;
+}
+
 macro_rules! common_definition {
     ($writer:ident $(, $battery:ident($policy:ident))?) => {
+        impl WithHardwareLibrary for $writer::HorizonDefinition {
+            fn with_library(self, hardware_library: canonical::HardwareLibrary) -> canonical::HorizonDefinition {
+                let Self { horizon_configuration, cluster_definition } = self;
+                canonical::HorizonDefinition {
+                    horizon_configuration: horizon_configuration.canonicalize(),
+                    cluster_definition: cluster_definition.canonicalize(),
+                    hardware_library,
+                }
+            }
+        }
+
         records!($writer;
-            HorizonDefinition { horizon_configuration, cluster_definition },
             HorizonConfiguration { generic_nodes, domain_configuration },
             ClusterDefinition { cluster_name, cluster_nodes, generic_node_names, users, domains, cluster_trust },
             DomainConfiguration { string, domain_name_vector },
@@ -125,7 +144,7 @@ macro_rules! common_definition {
                 fixed_location_option,
             },
             LiveDefinition {},
-            Installation { bootloader, disk_layout_vector, swap_device_vector },
+            Installation { bootloader, disk_layout_vector, swap_device_vector } [resume_target_option = None],
             DiskLayout { device_path, mount_path, fs_type, string_vector },
             SwapDevice { device_path, integer_option },
             Metal_Data { architecture, hardware },

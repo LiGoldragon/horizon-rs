@@ -48,6 +48,11 @@ pub enum Error {
     #[cfg(feature = "datom")]
     #[error("datom: {0:?}")]
     Datom(datom_codec::Error),
+    #[error("hardware library has more than one identity for model {model:?} on {architecture:?}")]
+    DuplicateHardwareModel {
+        model: String,
+        architecture: crate::Architecture,
+    },
     #[error("generic catalogue contains duplicate node {0:?}")]
     DuplicateGenericNode(String),
     #[error("cluster contains duplicate local node {0:?}")]
