@@ -80,13 +80,13 @@ vector_newtypes!(
 );
 
 macro_rules! records {
-    ($writer:ident; $($record:ident { $($field:ident),* $(,)? } $(without $removed:ident)? $([$new:ident = $value:expr])?),+ $(,)?) => {$(
+    ($writer:ident; $($record:ident { $($field:ident),* $(,)? } $(without $removed:ident)? $([$new:ident = $value:expr])*),+ $(,)?) => {$(
         impl Canonicalizing<canonical::$record> for $writer::$record {
             fn canonicalize(self) -> canonical::$record {
                 let $writer::$record { $($field,)* $($removed: _,)? } = self;
                 canonical::$record {
                     $($field: $field.canonicalize(),)*
-                    $($new: $value,)?
+                    $($new: $value,)*
                 }
             }
         }
@@ -154,7 +154,7 @@ macro_rules! common_definition {
             Hardware {
                 integer, model_name_option, first_integer_option, second_integer_option,
                 location_option,
-            } without mother_board_option [hardware_part_vector = Vec::new()],
+            } without mother_board_option [hardware_part_vector = Vec::new()] [processor_family_option = None],
             NodeEnvironment { keyboard, compressed_swap_option },
             CompressedSwap { integer },
             NodeNetwork { link_local_ip_vector, node_ip_option, wireguard_pub_key_option, wireguard_proxy_vector, router_interfaces_option },

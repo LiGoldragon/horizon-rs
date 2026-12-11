@@ -71,14 +71,17 @@ hardware_requirements! {
     DisablesAuxMultiplexing => disables_aux_multiplexing,
     DisablesEcWakeup => disables_ec_wakeup,
     NeedsAcpiGpe6dMasked => needs_acpi_gpe6d_masked,
-    NeedsRpi3bBootParameters => needs_rpi3b_boot_parameters,
+    ReservesDmaMemory => reserves_dma_memory,
+    EnablesSerialAndDisplayConsoles => enables_serial_and_display_consoles,
+    EnablesDeviceTreeAudio => enables_device_tree_audio,
     DisablesXhciPciWake => disables_xhci_pci_wake,
     HibernatesOnBattery => hibernates_on_battery,
-    HasModelAudioOutput => has_model_audio_output,
+    EnablesSoundServer => enables_sound_server,
 }
 
 struct InstalledHardware<'a> {
     identity: Option<&'a ModelIdentity>,
+    processor: Option<&'a ProcessorFamily>,
     parts: &'a [HardwarePart],
     generation: Option<i64>,
     capabilities: &'a [NodeCapability],
@@ -91,18 +94,13 @@ impl HardwareMatching for HardwareCriterion {
     fn matches(&self, hardware: &InstalledHardware<'_>) -> bool {
         let identity = hardware.identity;
         match self {
-            Self::Processor(family) => {
-                identity.and_then(|id| id.processor_family_option.as_ref()) == Some(family)
-            }
+            Self::Processor(family) => hardware.processor == Some(family),
             Self::Model(model) => identity.is_some_and(|id| &id.product_model == model),
             Self::Variant(variant) => identity.is_some_and(|id| {
                 id.product_model == variant.product_model
                     && id.product_variant_option.as_ref() == Some(&variant.product_variant)
             }),
-            Self::Part(part) => {
-                hardware.parts.contains(part)
-                    || identity.is_some_and(|id| id.hardware_part_vector.contains(part))
-            }
+            Self::Part(part) => hardware.parts.contains(part),
             Self::SinceGeneration(first) => {
                 hardware.generation.is_some_and(|actual| actual >= first.0)
             }
@@ -143,8 +141,20 @@ impl HardwareLookup for HardwareLibrary {
         } else {
             None
         };
+        let declared = metal.hardware.processor_family_option.as_ref();
+        let catalogued = identity.and_then(|row| row.processor_family_option.as_ref());
+        if let (Some(declared), Some(catalogued)) = (declared, catalogued)
+            && declared != catalogued
+        {
+            return Err(Error::HardwareProcessorConflict {
+                node: definition.node_name.0.clone(),
+                declared: declared.clone(),
+                catalogued: catalogued.clone(),
+            });
+        }
         let hardware = InstalledHardware {
             identity,
+            processor: declared.or(catalogued),
             parts: &metal.hardware.hardware_part_vector,
             generation: metal.hardware.first_integer_option,
             capabilities: &definition.capabilities.0,

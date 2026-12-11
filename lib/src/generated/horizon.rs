@@ -459,6 +459,7 @@ pub struct Hardware {
     pub second_integer_option: core::option::Option<i64>,
     pub location_option: core::option::Option<Location>,
     pub hardware_part_vector: alloc::vec::Vec<HardwarePart>,
+    pub processor_family_option: core::option::Option<ProcessorFamily>,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
@@ -1256,7 +1257,6 @@ pub struct ModelIdentity {
     pub processor_family_option: core::option::Option<ProcessorFamily>,
     pub product_model: ProductModel,
     pub product_variant_option: core::option::Option<ProductVariant>,
-    pub hardware_part_vector: alloc::vec::Vec<HardwarePart>,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
@@ -1350,10 +1350,12 @@ pub enum HardwareFix {
     DisablesAuxMultiplexing,
     DisablesEcWakeup,
     NeedsAcpiGpe6dMasked,
-    NeedsRpi3bBootParameters,
+    ReservesDmaMemory,
+    EnablesSerialAndDisplayConsoles,
+    EnablesDeviceTreeAudio,
     DisablesXhciPciWake,
     HibernatesOnBattery,
-    HasModelAudioOutput,
+    EnablesSoundServer,
     SuppressesSpuriousWake(WakeSources),
 }
 #[rustfmt::skip]

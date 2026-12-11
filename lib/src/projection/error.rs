@@ -61,6 +61,14 @@ pub enum Error {
         model: String,
         declared: crate::Architecture,
     },
+    #[error(
+        "node {node:?} declares processor {declared:?} but its model identifies {catalogued:?}"
+    )]
+    HardwareProcessorConflict {
+        node: String,
+        declared: crate::ProcessorFamily,
+        catalogued: crate::ProcessorFamily,
+    },
     #[error("generic catalogue contains duplicate node {0:?}")]
     DuplicateGenericNode(String),
     #[error("cluster contains duplicate local node {0:?}")]

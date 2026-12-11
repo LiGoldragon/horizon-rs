@@ -81,8 +81,8 @@ Signal
   SiteRenderer.( MarkdownStatic )
   ; a disk's filesystem
   FsType.[ Ext2 Ext3 Ext4 Btrfs Xfs Zfs F2fs Bcachefs Vfat Exfat Ntfs Tmpfs ]
-  ; core count, model, chip generation, RAM in GiB, location, parts declared for this computer
-  Hardware.{ Integer Option<ModelName> Option<Integer> Option<Integer> Option<Location> ⟦HardwarePart⟧ }
+  ; core count, model, chip generation, RAM in GiB, location, installed parts, explicitly known processor family
+  Hardware.{ Integer Option<ModelName> Option<Integer> Option<Integer> Option<Location> ⟦HardwarePart⟧ Option<ProcessorFamily> }
   ; where a virtual machine runs: on a cluster node (its host, further
   ; hosts, the user that runs it, an architecture other than the host's),
   ; or outside the cluster (the provider's place and the architecture)
@@ -192,14 +192,14 @@ Signal
   ; the generic node catalogue and the domain settings
   HorizonConfiguration.{ GenericNodes DomainConfiguration }
   ; The library is an authored input to composition. A model key in cluster
-  ; data names an entry. Rules match the processor, product, variant and parts
-  ; named there; they do not guess an identity from the spelling of the key.
+  ; data names an entry. Rules match the processor, product, variant and installed parts;
+  ; only the computer declares its parts; they do not guess an identity from the spelling of the key.
   ProcessorFamily.String
   ProductModel.String
   ProductVariant.String
   HardwarePart.String
   ChipGeneration.Integer
-  ModelIdentity.{ ModelName Architecture Option<ProcessorFamily> ProductModel Option<ProductVariant> ⟦HardwarePart⟧ }
+  ModelIdentity.{ ModelName Architecture Option<ProcessorFamily> ProductModel Option<ProductVariant> }
   HardwareCriterion.[ Processor.ProcessorFamily Model.ProductModel Variant.{ ProductModel ProductVariant } Part.HardwarePart SinceGeneration.ChipGeneration HardwareVideo ]
   WakeSources.{ Acpi.⟦String⟧ Pci.⟦String⟧ Ethernet.⟦String⟧ }
   HardwareFix.[
@@ -232,10 +232,12 @@ Signal
     DisablesAuxMultiplexing
     DisablesEcWakeup
     NeedsAcpiGpe6dMasked
-    NeedsRpi3bBootParameters
+    ReservesDmaMemory
+    EnablesSerialAndDisplayConsoles
+    EnablesDeviceTreeAudio
     DisablesXhciPciWake
     HibernatesOnBattery
-    HasModelAudioOutput
+    EnablesSoundServer
     SuppressesSpuriousWake.WakeSources ]
   HardwareRule.{ ⟦HardwareCriterion⟧ ⟦HardwareFix⟧ }
   HardwareLibrary.{ ⟦ModelIdentity⟧ ⟦HardwareRule⟧ }

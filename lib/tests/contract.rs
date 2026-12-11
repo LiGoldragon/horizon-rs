@@ -78,6 +78,7 @@ fn encode(value: &HorizonDefinition) -> String {
 fn hardware() -> Hardware {
     Hardware {
         hardware_part_vector: vec![],
+        processor_family_option: None,
         integer: 16,
         model_name_option: Some(text("ThinkPadT14Gen5Intel")),
         first_integer_option: Some(12),
@@ -461,6 +462,15 @@ fn frozen_datom_with_a_motherboard_preserves_the_hardware_positions() {
         }
         .convert(library.clone())
         .expect("the frozen artifact converts");
+        let MachineDefinition::Metal(metal) =
+            &converted.cluster_definition.cluster_nodes.0[0].machine_definition
+        else {
+            unreachable!()
+        };
+        assert!(
+            metal.hardware.processor_family_option.is_none()
+                && metal.hardware.hardware_part_vector.is_empty()
+        );
         let projected = converted
             .project("zeus")
             .expect("the converted node projects");
@@ -600,13 +610,16 @@ fn hardware_lookup_applies_each_selector_without_inventing_facts() {
         .capabilities
         .0
         .push(NodeCapability::HardwareVideo(NoSettings {}));
+    let MachineDefinition::Metal(physical) = &mut metal.machine_definition else {
+        unreachable!();
+    };
+    physical.hardware.hardware_part_vector = vec![HardwarePart(text("fixture-part"))];
     let identity = ModelIdentity {
         model_name: text("ThinkPadT14Gen5Intel"),
         architecture: Architecture::X86_64,
         processor_family_option: Some(ProcessorFamily(text("Intel"))),
         product_model: ProductModel(text("T14")),
         product_variant_option: Some(ProductVariant(text("Gen5"))),
-        hardware_part_vector: vec![HardwarePart(text("fixture-part"))],
     };
     let rules = vec![
         (
@@ -693,13 +706,12 @@ fn hardware_lookup_applies_each_selector_without_inventing_facts() {
     assert!(!changed_requirements.uses_intel_tools);
     assert!(!changed_requirements.loads_nvme);
     assert!(changed_requirements.needs_intel_microcode);
-    if let Some(identity) = catalogued
-        .hardware_library
-        .model_identity_vector
-        .first_mut()
-    {
-        identity.hardware_part_vector.clear();
-    }
+    let MachineDefinition::Metal(physical) =
+        &mut catalogued.cluster_definition.cluster_nodes.0[0].machine_definition
+    else {
+        unreachable!();
+    };
+    physical.hardware.hardware_part_vector.clear();
     let changed_requirements = catalogued
         .project("zeus")
         .expect("part change projects")
@@ -775,13 +787,15 @@ fn shipped_hardware_rules_match_each_effect_of_the_previous_metal_policy() {
         (
             "GMKtec EVO-X2",
             Architecture::X86_64,
-            vec![amd, "loadsNvme loadsMt7925e hasModelAudioOutput"],
+            vec![amd, "loadsNvme loadsMt7925e enablesSoundServer"],
         ),
         ("rock64", Architecture::Arm64, vec![]),
         (
             "rpi3B",
             Architecture::Arm64,
-            vec!["needsRpi3bBootParameters needsRaspberryPiWirelessFirmware"],
+            vec![
+                "reservesDmaMemory enablesSerialAndDisplayConsoles enablesDeviceTreeAudio needsRaspberryPiWirelessFirmware",
+            ],
         ),
         (
             "ThinkPadE15Gen2Intel",
@@ -833,6 +847,12 @@ fn shipped_hardware_rules_match_each_effect_of_the_previous_metal_policy() {
         };
         metal.hardware.model_name_option = Some(text(model));
         metal.architecture = architecture;
+        if model == "ThinkPadT14Gen5Intel" {
+            metal
+                .hardware
+                .hardware_part_vector
+                .push(HardwarePart(text("Ax211Bluetooth")));
+        }
         host.capabilities
             .0
             .push(NodeCapability::HardwareVideo(NoSettings {}));
@@ -887,7 +907,12 @@ fn shipped_hardware_rules_match_each_effect_of_the_previous_metal_policy() {
 #[test]
 fn a_declared_part_applies_to_its_own_computer_even_without_a_catalogued_model() {
     let library = reference_library();
-    for name in [None, Some("unlisted"), Some("all-x86-64")] {
+    for name in [
+        None,
+        Some("unlisted"),
+        Some("all-x86-64"),
+        Some("ThinkPadT14Gen5Intel"),
+    ] {
         let mut host = installation();
         let MachineDefinition::Metal(metal) = &mut host.machine_definition else {
             unreachable!()
@@ -904,7 +929,10 @@ fn a_declared_part_applies_to_its_own_computer_even_without_a_catalogued_model()
         assert!(library.requirements(&host).unwrap().needs_linux_firmware);
         let before = library.requirements(&other).unwrap();
         assert!(!before.needs_linux_firmware);
-        if name != Some("all-x86-64") {
+        if name == Some("ThinkPadT14Gen5Intel") {
+            assert!(before.needs_acpi_gpe6d_masked);
+        }
+        if name.is_none() || name == Some("unlisted") {
             assert_eq!(before, HardwareRequirements::default());
         }
     }
@@ -920,6 +948,105 @@ fn a_declared_part_applies_to_its_own_computer_even_without_a_catalogued_model()
     assert_eq!(
         library.requirements(&vm).unwrap(),
         HardwareRequirements::default()
+    );
+}
+
+#[test]
+fn two_t14_gen5_machines_differ_only_by_the_part_each_one_declares() {
+    let plain = installation();
+    let mut fitted = plain.clone();
+    fitted.node_name = text("fitted");
+    let MachineDefinition::Metal(metal) = &mut fitted.machine_definition else {
+        unreachable!()
+    };
+    metal
+        .hardware
+        .hardware_part_vector
+        .push(HardwarePart(text("Ax211Bluetooth")));
+    let mut proposal = definition(Vec::new(), vec![plain, fitted]);
+    proposal.hardware_library = reference_library();
+    let first = proposal.project("zeus").unwrap();
+    let second = proposal.project("fitted").unwrap();
+    assert_eq!(
+        first.node.hardware_requirements,
+        second.ex_nodes["zeus"].hardware_requirements
+    );
+    assert_eq!(
+        second.node.hardware_requirements,
+        first.ex_nodes["fitted"].hardware_requirements
+    );
+    assert!(!first.node.hardware_requirements.needs_linux_firmware);
+    assert_eq!(
+        second.node.hardware_requirements,
+        HardwareRequirements {
+            needs_linux_firmware: true,
+            ..first.node.hardware_requirements
+        }
+    );
+}
+
+#[test]
+fn declared_processor_drives_its_rules_without_guessing_a_model_or_an_architecture() {
+    let library = reference_library();
+    for name in [None, Some("unlisted")] {
+        let mut host = installation();
+        let MachineDefinition::Metal(metal) = &mut host.machine_definition else {
+            unreachable!()
+        };
+        metal.hardware.model_name_option = name.map(text);
+        // Keep the original x86_64 architecture on both sides.
+        assert!(!library.requirements(&host).unwrap().needs_intel_microcode);
+        let MachineDefinition::Metal(metal) = &mut host.machine_definition else {
+            unreachable!()
+        };
+        metal.hardware.processor_family_option = Some(ProcessorFamily("Intel".into()));
+        assert_eq!(
+            library.requirements(&host).unwrap(),
+            HardwareRequirements {
+                needs_intel_microcode: true,
+                uses_intel_tools: true,
+                ..Default::default()
+            }
+        );
+    }
+}
+
+#[test]
+fn the_processor_conflict_names_the_node_and_both_families() {
+    let mut host = installation();
+    let MachineDefinition::Metal(metal) = &mut host.machine_definition else {
+        unreachable!()
+    };
+    metal.hardware.processor_family_option = Some(ProcessorFamily("other-processor".into()));
+    let mut proposal = definition(Vec::new(), vec![host]);
+    proposal.hardware_library = reference_library();
+    assert!(matches!(
+        proposal.resolve(),
+        Err(Error::HardwareProcessorConflict { node, declared, catalogued })
+            if node == "zeus" && declared.0 == "other-processor" && catalogued.0 == "Intel"
+    ));
+}
+
+#[test]
+fn a_rule_with_no_criteria_applies_to_all_metal_but_never_to_a_guest() {
+    let library = HardwareLibrary {
+        model_identity_vector: vec![],
+        hardware_rule_vector: vec![HardwareRule {
+            hardware_criterion_vector: vec![],
+            hardware_fix_vector: vec![HardwareFix::EnablesSoundServer],
+        }],
+    };
+    let proposal = definition(Vec::new(), vec![installation(), local_vm()]);
+    let definition = proposal
+        .horizon_configuration
+        .compose(proposal.cluster_definition, library)
+        .unwrap();
+    let view = definition.project("zeus").unwrap();
+    assert!(view.node.hardware_requirements.enables_sound_server);
+    assert!(
+        !view.ex_nodes["mercury"]
+            .hardware_requirements
+            .enables_sound_server
     );
 }
 

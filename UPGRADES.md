@@ -1,8 +1,34 @@
+# 0.27.0 — processor and parts are machine facts
+
+`Hardware` now ends with the installed parts vector followed by
+`Option<ProcessorFamily>`. Use `None` when no family is known for the machine;
+do not infer a processor from the architecture. A model identity no longer has
+a parts vector. Declare an installed part on the actual machine, not on all
+nodes that carry its model name. A declared family can match processor rules
+even when the model is absent or unlisted. A known model's contradictory
+family is a typed `HardwareProcessorConflict`; its architecture conflict
+remains `HardwareArchitectureConflict`. Guests never inherit metal fixes.
+
+The projection replaces `needsRpi3bBootParameters` with three effects:
+`reservesDmaMemory`, `enablesSerialAndDisplayConsoles` and
+`enablesDeviceTreeAudio`. `enablesSoundServer` replaces
+`hasModelAudioOutput`. The wake lists and installation-owned resume values
+are unchanged. A rule with no criteria matches every metal machine, not a VM.
+
+Horizon 0.25 and 0.26 were staged, not production formats. The production
+store transition goes directly from Horizon 0.24 to 0.27 with a distinct
+Matrix family version for the changed shape. This library's standalone
+artifact reader refuses the two unadopted writers separately:
+`UnadoptedHardwarePreview025` for `e53fd406` and
+`UnadoptedHardwarePreview026` for `a43bb0d8`. Checked provenance selects
+the refusal before any attempt to parse the bytes. These are not alternate
+readers for Lojix rows, and no deployment or production count is implied.
+
 # 0.26.0 — parts declared on each computer
 
-The final hardware proposal is a new archived shape. **0.25.0 was never
-deployed; no production store holds that format.** Lojix migrates from the
-0.24 Horizon ABI directly to 0.26 with a distinct family version; the staged
+The 0.26 preview was a new archived shape. **0.25.0 was never
+deployed; no production store holds that format.** The proposed transition at that stage was from
+the 0.24 Horizon ABI directly to 0.26; the staged
 0.25 writer is not a predecessor. An authenticated standalone artifact from
 `e53fd406` returns `UnadoptedHardwarePreview` without probing its bytes.
 Archived bytes alone do not attest which writer produced them.

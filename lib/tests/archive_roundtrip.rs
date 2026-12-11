@@ -4,7 +4,8 @@ use horizon_lib::*;
 #[test]
 fn hardware_round_trips_through_the_rkyv_archive() {
     let hardware = Hardware {
-        hardware_part_vector: vec![],
+        hardware_part_vector: vec![HardwarePart("fixture-part".into())],
+        processor_family_option: Some(ProcessorFamily("Intel".into())),
         integer: 16,
         model_name_option: Some(ModelName("ThinkPadT14Gen5Intel".to_owned())),
         first_integer_option: Some(12),
@@ -136,24 +137,30 @@ fn nexus_development_round_trips_through_the_rkyv_archive() {
 }
 
 #[test]
-fn the_uninstalled_hardware_preview_is_refused_before_any_archive_read() {
+fn the_uninstalled_hardware_previews_are_distinct_refusals_before_any_read() {
     use horizon_lib::artifacts::*;
     let bytes = b"not an archive to try reading under the new family";
-    let provenance = [ArtifactProvenance {
-        writer: WriterRevision(include_str!("../ethos/legacy/writer_025.revision")),
-        encoding: ArtifactEncoding::Rkyv,
-        attested_bytes: bytes,
-    }];
-    let result = HorizonArtifact {
-        bytes,
-        provenance: &provenance,
-    }
-    .convert(HardwareLibrary {
-        model_identity_vector: vec![],
-        hardware_rule_vector: vec![],
-    });
+    let convert = |writer| {
+        let provenance = [ArtifactProvenance {
+            writer: WriterRevision(writer),
+            encoding: ArtifactEncoding::Rkyv,
+            attested_bytes: bytes,
+        }];
+        HorizonArtifact {
+            bytes,
+            provenance: &provenance,
+        }
+        .convert(HardwareLibrary {
+            model_identity_vector: vec![],
+            hardware_rule_vector: vec![],
+        })
+    };
     assert!(matches!(
-        result,
-        Err(ConversionError::UnadoptedHardwarePreview)
+        convert(include_str!("../ethos/legacy/writer_025.revision")),
+        Err(ConversionError::UnadoptedHardwarePreview025)
+    ));
+    assert!(matches!(
+        convert(include_str!("../ethos/legacy/writer_026.revision")),
+        Err(ConversionError::UnadoptedHardwarePreview026)
     ));
 }
