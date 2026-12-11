@@ -53,6 +53,14 @@ pub enum Error {
         model: String,
         architecture: crate::Architecture,
     },
+    #[error(
+        "node {node:?} declares model {model:?} on {declared:?}, a different architecture from its catalogue entries"
+    )]
+    HardwareArchitectureConflict {
+        node: String,
+        model: String,
+        declared: crate::Architecture,
+    },
     #[error("generic catalogue contains duplicate node {0:?}")]
     DuplicateGenericNode(String),
     #[error("cluster contains duplicate local node {0:?}")]

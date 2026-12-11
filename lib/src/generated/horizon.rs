@@ -458,6 +458,7 @@ pub struct Hardware {
     pub first_integer_option: core::option::Option<i64>,
     pub second_integer_option: core::option::Option<i64>,
     pub location_option: core::option::Option<Location>,
+    pub hardware_part_vector: alloc::vec::Vec<HardwarePart>,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
@@ -1337,7 +1338,7 @@ pub enum HardwareFix {
     LoadsUsbStorage,
     LoadsRtsxPciSdmmc,
     UsesAmdGpuDriver,
-    NeedsAmdGpuSuspendWorkaround,
+    DisablesAmdComputeWaveSaveRestore,
     NeedsAmdGpuRecovery,
     NeedsAmdPanelWorkaround,
     UsesIntelVaapiDriver,

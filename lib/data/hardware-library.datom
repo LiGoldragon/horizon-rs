@@ -22,8 +22,8 @@
         NeedsAcpiGpe6dMasked DisablesXhciPciWake HibernatesOnBattery
         SuppressesSpuriousWake.{ [ GLAN XHCI ] [ 0000:00:1f.6 0000:00:14.0 ] [ 0000:00:1f.6 ] } ] }
     { [ Variant.{ RaspberryPi 3B } ] [ NeedsRpi3bBootParameters NeedsRaspberryPiWirelessFirmware ] }
-    { [ Model.GenericX86 ] [ UsesAmdGpuDriver NeedsAmdGpuSuspendWorkaround NeedsAmdGpuRecovery NeedsAmdPanelWorkaround ] }
-    { [ Variant.{ Evo X2 } ] [ UsesAmdGpuDriver NeedsAmdGpuSuspendWorkaround NeedsAmdGpuRecovery NeedsAmdPanelWorkaround ] }
+    { [ Model.GenericX86 ] [ UsesAmdGpuDriver DisablesAmdComputeWaveSaveRestore NeedsAmdGpuRecovery NeedsAmdPanelWorkaround ] }
+    { [ Variant.{ Evo X2 } ] [ UsesAmdGpuDriver DisablesAmdComputeWaveSaveRestore NeedsAmdGpuRecovery NeedsAmdPanelWorkaround ] }
     { [ Variant.{ Evo X2 } ] [ LoadsNvme LoadsMt7925e HasModelAudioOutput ] }
     { [ Variant.{ ThinkPad E15Gen2 } ] [ LoadsNvme LoadsThunderbolt NeedsSofFirmware UsesIntelMediaDriver DisablesThinkpadPowerLed ] }
     { [ Variant.{ ThinkPad T14Gen2 } ] [ LoadsNvme LoadsThunderbolt LoadsSdMod NeedsSofFirmware UsesIntelMediaDriver NeedsMhiBlacklisted NeedsIpu6Blacklisted ] }

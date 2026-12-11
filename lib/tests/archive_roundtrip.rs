@@ -4,6 +4,7 @@ use horizon_lib::*;
 #[test]
 fn hardware_round_trips_through_the_rkyv_archive() {
     let hardware = Hardware {
+        hardware_part_vector: vec![],
         integer: 16,
         model_name_option: Some(ModelName("ThinkPadT14Gen5Intel".to_owned())),
         first_integer_option: Some(12),
@@ -132,4 +133,27 @@ fn nexus_development_round_trips_through_the_rkyv_archive() {
     let bytes = rkyv::to_bytes::<rkyv::rancor::Error>(&key).expect("archive");
     let restored = rkyv::from_bytes::<UserPubKey, rkyv::rancor::Error>(&bytes).expect("read back");
     assert_eq!(restored, key);
+}
+
+#[test]
+fn the_uninstalled_hardware_preview_is_refused_before_any_archive_read() {
+    use horizon_lib::artifacts::*;
+    let bytes = b"not an archive to try reading under the new family";
+    let provenance = [ArtifactProvenance {
+        writer: WriterRevision(include_str!("../ethos/legacy/writer_025.revision")),
+        encoding: ArtifactEncoding::Rkyv,
+        attested_bytes: bytes,
+    }];
+    let result = HorizonArtifact {
+        bytes,
+        provenance: &provenance,
+    }
+    .convert(HardwareLibrary {
+        model_identity_vector: vec![],
+        hardware_rule_vector: vec![],
+    });
+    assert!(matches!(
+        result,
+        Err(ConversionError::UnadoptedHardwarePreview)
+    ));
 }

@@ -1,3 +1,39 @@
+# 0.26.0 — parts declared on each computer
+
+The final hardware proposal is a new archived shape. **0.25.0 was never
+deployed; no production store holds that format.** Lojix migrates from the
+0.24 Horizon ABI directly to 0.26 with a distinct family version; the staged
+0.25 writer is not a predecessor. An authenticated standalone artifact from
+`e53fd406` returns `UnadoptedHardwarePreview` without probing its bytes.
+Archived bytes alone do not attest which writer produced them.
+
+Append an explicit vector of parts to every authored `Hardware` record in both
+the generic catalogue and the cluster: `[]` if no additional parts have been
+declared. A metal computer can now declare a part independently of its model
+and of any other machine. Rules see these parts together with those the
+catalogue identifies for its model. A missing or unlisted model uses its known
+facts only; no model or device is guessed and no scan runs. A known name on
+an architecture for which it has no catalogue entry returns
+`HardwareArchitectureConflict` naming that node. Guests do not inherit fixes.
+The MS2130 kernel patch remains on its existing CriomOS gate pending evidence.
+
+The following top-level node fields apply equally to each entry of `exNodes`:
+
+- `needsIntelMicrocode`, `usesIntelTools`, `needsAcpiCall`, `usesThinkpadFanControl`, `needsThinkpadThermalGuard`, `needsIntelThrottlingFix`
+- `needsSofFirmware`, `needsLinuxFirmware`, `needsRaspberryPiWirelessFirmware`
+- `loadsNvme`, `loadsMt7925e`, `loadsThunderbolt`, `loadsSdMod`, `loadsI915`, `loadsUsbStorage`, `loadsRtsxPciSdmmc`
+- `usesAmdGpuDriver`, `disablesAmdComputeWaveSaveRestore`, `needsAmdGpuRecovery`, `needsAmdPanelWorkaround`
+- `usesIntelVaapiDriver`, `usesIntelMediaDriver`, `needsVplRuntime`
+- `disablesThinkpadPowerLed`, `needsMhiBlacklisted`, `needsIpu6Blacklisted`, `disablesAuxMultiplexing`, `disablesEcWakeup`, `needsAcpiGpe6dMasked`
+- `needsRpi3bBootParameters`, `disablesXhciPciWake`, `hibernatesOnBattery`, `hasModelAudioOutput`, `suppressesSpuriousWake`
+
+The wake-source vectors are `wakeSuppression.{acpi,pci,ethernet}`. Builder
+eligibility is `isDedicatedNixBuilder`. An installation carries nullable
+`installation.resume` with `device` and nullable `swapFileOffset`; a Live
+node still has no installation. The old draft name
+`needsAmdGpuSuspendWorkaround` was inaccurate: disabling CWSR controls AMD
+compute wave save/restore, not system suspend.
+
 # 0.25.0 — a hardware library in each proposal
 
 `Compose.{ configuration-path cluster-path hardware-library-path }` takes

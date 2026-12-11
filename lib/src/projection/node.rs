@@ -471,7 +471,7 @@ impl NodeProjection for NodeDefinition {
         });
         let size = self.first_magnitude.name();
         Ok(Node {
-            hardware_requirements: library.requirements(self),
+            hardware_requirements: library.requirements(self)?,
             is_dedicated_nix_builder: false,
             name: self.node_name.0.clone(),
             is_live: installation.is_none(),

@@ -48,6 +48,8 @@ pub enum ConversionError {
     MissingProvenance,
     #[error("authenticated claims disagree on the bytes, writer, or encoding")]
     ContradictoryProvenance,
+    #[error("the staged Horizon 0.25 archive is not a predecessor of the per-machine-parts format")]
+    UnadoptedHardwarePreview,
     #[error("no frozen Horizon reader for the authenticated writer")]
     UnknownWriter,
     #[error("Datom conversion requires the datom feature")]
@@ -113,7 +115,9 @@ impl TryFrom<WriterRevision<'_>> for FrozenWriter {
     fn try_from(revision: WriterRevision<'_>) -> Result<Self, Self::Error> {
         const RUNNING: &str = include_str!("../../ethos/legacy/writer_019.revision");
         const PUBLIC: &str = include_str!("../../ethos/legacy/writer_020.revision");
+        const PREVIEW: &str = include_str!("../../ethos/legacy/writer_025.revision");
         match revision.0 {
+            PREVIEW => Err(ConversionError::UnadoptedHardwarePreview),
             RUNNING => Ok(Self::Running019),
             PUBLIC => Ok(Self::Public020),
             _ => Err(ConversionError::UnknownWriter),

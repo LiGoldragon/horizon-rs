@@ -59,7 +59,7 @@ hardware_requirements! {
     LoadsUsbStorage => loads_usb_storage,
     LoadsRtsxPciSdmmc => loads_rtsx_pci_sdmmc,
     UsesAmdGpuDriver => uses_amd_gpu_driver,
-    NeedsAmdGpuSuspendWorkaround => needs_amd_gpu_suspend_workaround,
+    DisablesAmdComputeWaveSaveRestore => disables_amd_compute_wave_save_restore,
     NeedsAmdGpuRecovery => needs_amd_gpu_recovery,
     NeedsAmdPanelWorkaround => needs_amd_panel_workaround,
     UsesIntelVaapiDriver => uses_intel_vaapi_driver,
@@ -78,7 +78,8 @@ hardware_requirements! {
 }
 
 struct InstalledHardware<'a> {
-    identity: &'a ModelIdentity,
+    identity: Option<&'a ModelIdentity>,
+    parts: &'a [HardwarePart],
     generation: Option<i64>,
     capabilities: &'a [NodeCapability],
 }
@@ -90,13 +91,18 @@ impl HardwareMatching for HardwareCriterion {
     fn matches(&self, hardware: &InstalledHardware<'_>) -> bool {
         let identity = hardware.identity;
         match self {
-            Self::Processor(family) => identity.processor_family_option.as_ref() == Some(family),
-            Self::Model(model) => &identity.product_model == model,
-            Self::Variant(variant) => {
-                identity.product_model == variant.product_model
-                    && identity.product_variant_option.as_ref() == Some(&variant.product_variant)
+            Self::Processor(family) => {
+                identity.and_then(|id| id.processor_family_option.as_ref()) == Some(family)
             }
-            Self::Part(part) => identity.hardware_part_vector.contains(part),
+            Self::Model(model) => identity.is_some_and(|id| &id.product_model == model),
+            Self::Variant(variant) => identity.is_some_and(|id| {
+                id.product_model == variant.product_model
+                    && id.product_variant_option.as_ref() == Some(&variant.product_variant)
+            }),
+            Self::Part(part) => {
+                hardware.parts.contains(part)
+                    || identity.is_some_and(|id| id.hardware_part_vector.contains(part))
+            }
             Self::SinceGeneration(first) => {
                 hardware.generation.is_some_and(|actual| actual >= first.0)
             }
@@ -111,22 +117,35 @@ impl HardwareMatching for HardwareCriterion {
 /// Looks up only declared metal hardware. An unknown model retains its
 /// authored machine facts; this projection neither probes nor invents parts.
 pub trait HardwareLookup {
-    fn requirements(&self, definition: &NodeDefinition) -> HardwareRequirements;
+    fn requirements(&self, definition: &NodeDefinition) -> Result<HardwareRequirements, Error>;
 }
 impl HardwareLookup for HardwareLibrary {
-    fn requirements(&self, definition: &NodeDefinition) -> HardwareRequirements {
+    fn requirements(&self, definition: &NodeDefinition) -> Result<HardwareRequirements, Error> {
         let mut needs = HardwareRequirements::default();
         let MachineDefinition::Metal(metal) = &definition.machine_definition else {
-            return needs;
+            return Ok(needs);
         };
-        let Some(identity) = self.model_identity_vector.iter().find(|identity| {
-            Some(&identity.model_name) == metal.hardware.model_name_option.as_ref()
-                && identity.architecture == metal.architecture
-        }) else {
-            return needs;
+        let mut identities = self
+            .model_identity_vector
+            .iter()
+            .filter(|row| Some(&row.model_name) == metal.hardware.model_name_option.as_ref());
+        let identity = if let Some(first) = identities.next() {
+            Some(
+                std::iter::once(first)
+                    .chain(identities)
+                    .find(|row| row.architecture == metal.architecture)
+                    .ok_or_else(|| Error::HardwareArchitectureConflict {
+                        node: definition.node_name.0.clone(),
+                        model: first.model_name.0.clone(),
+                        declared: metal.architecture.clone(),
+                    })?,
+            )
+        } else {
+            None
         };
         let hardware = InstalledHardware {
             identity,
+            parts: &metal.hardware.hardware_part_vector,
             generation: metal.hardware.first_integer_option,
             capabilities: &definition.capabilities.0,
         };
@@ -141,7 +160,7 @@ impl HardwareLookup for HardwareLibrary {
                 }
             }
         }
-        needs
+        Ok(needs)
     }
 }
 

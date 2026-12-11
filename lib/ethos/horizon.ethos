@@ -81,8 +81,8 @@ Signal
   SiteRenderer.( MarkdownStatic )
   ; a disk's filesystem
   FsType.[ Ext2 Ext3 Ext4 Btrfs Xfs Zfs F2fs Bcachefs Vfat Exfat Ntfs Tmpfs ]
-  ; core count, model, chip generation, RAM in GiB, location
-  Hardware.{ Integer Option<ModelName> Option<Integer> Option<Integer> Option<Location> }
+  ; core count, model, chip generation, RAM in GiB, location, parts declared for this computer
+  Hardware.{ Integer Option<ModelName> Option<Integer> Option<Integer> Option<Location> ⟦HardwarePart⟧ }
   ; where a virtual machine runs: on a cluster node (its host, further
   ; hosts, the user that runs it, an architecture other than the host's),
   ; or outside the cluster (the provider's place and the architecture)
@@ -220,7 +220,7 @@ Signal
     LoadsUsbStorage
     LoadsRtsxPciSdmmc
     UsesAmdGpuDriver
-    NeedsAmdGpuSuspendWorkaround
+    DisablesAmdComputeWaveSaveRestore
     NeedsAmdGpuRecovery
     NeedsAmdPanelWorkaround
     UsesIntelVaapiDriver

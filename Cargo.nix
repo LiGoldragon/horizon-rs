@@ -677,7 +677,7 @@ rec {
       };
       "horizon-cli" = rec {
         crateName = "horizon-cli";
-        version = "0.25.0";
+        version = "0.26.0";
         edition = "2024";
         crateBin = [
           {
@@ -720,7 +720,7 @@ rec {
       };
       "horizon-lib" = rec {
         crateName = "horizon-lib";
-        version = "0.25.0";
+        version = "0.26.0";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./lib; };
         libName = "horizon_lib";

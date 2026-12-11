@@ -77,6 +77,7 @@ fn encode(value: &HorizonDefinition) -> String {
 }
 fn hardware() -> Hardware {
     Hardware {
+        hardware_part_vector: vec![],
         integer: 16,
         model_name_option: Some(text("ThinkPadT14Gen5Intel")),
         first_integer_option: Some(12),
@@ -719,7 +720,15 @@ fn hardware_lookup_applies_each_selector_without_inventing_facts() {
         .expect("unknown model projects")
         .node
         .hardware_requirements;
-    assert_eq!(unknown_requirements, HardwareRequirements::default());
+    // This synthetic catalogue has a rule selected by the explicitly
+    // authored chip generation alone: unknown product does not erase it.
+    assert_eq!(
+        unknown_requirements,
+        HardwareRequirements {
+            needs_linux_firmware: true,
+            ..Default::default()
+        }
+    );
 }
 
 #[test]
@@ -748,6 +757,187 @@ fn hardware_identity_is_unique_within_architecture() {
     ));
 }
 
+fn reference_library() -> HardwareLibrary {
+    HardwareLibrary::decode(include_str!("../data/hardware-library.datom")).unwrap()
+}
+
+#[test]
+fn shipped_hardware_rules_match_each_effect_of_the_previous_metal_policy() {
+    use std::collections::BTreeSet;
+    // The independent oracle is the previous CriomOS metal policy (c506b5f4).
+    // Exact sets catch a fix moving to a second model as well as a lost fix.
+    let intel = "needsIntelMicrocode usesIntelTools needsAcpiCall usesThinkpadFanControl needsThinkpadThermalGuard";
+    let recent = "needsSofFirmware loadsNvme loadsThunderbolt usesIntelMediaDriver needsVplRuntime";
+    let amd = "usesAmdGpuDriver disablesAmdComputeWaveSaveRestore needsAmdGpuRecovery needsAmdPanelWorkaround";
+    let library = reference_library();
+    let rows = [
+        ("all-x86-64", Architecture::X86_64, vec![amd]),
+        (
+            "GMKtec EVO-X2",
+            Architecture::X86_64,
+            vec![amd, "loadsNvme loadsMt7925e hasModelAudioOutput"],
+        ),
+        ("rock64", Architecture::Arm64, vec![]),
+        (
+            "rpi3B",
+            Architecture::Arm64,
+            vec!["needsRpi3bBootParameters needsRaspberryPiWirelessFirmware"],
+        ),
+        (
+            "ThinkPadE15Gen2Intel",
+            Architecture::X86_64,
+            vec![intel, recent, "disablesThinkpadPowerLed"],
+        ),
+        (
+            "ThinkPadT14Gen2Intel",
+            Architecture::X86_64,
+            vec![
+                intel,
+                recent,
+                "loadsSdMod needsIntelThrottlingFix disablesAuxMultiplexing disablesEcWakeup disablesXhciPciWake needsMhiBlacklisted needsIpu6Blacklisted suppressesSpuriousWake",
+            ],
+        ),
+        (
+            "ThinkPadT14Gen5Intel",
+            Architecture::X86_64,
+            vec![
+                intel,
+                recent,
+                "loadsSdMod loadsI915 needsLinuxFirmware needsAcpiGpe6dMasked disablesXhciPciWake hibernatesOnBattery suppressesSpuriousWake",
+            ],
+        ),
+        (
+            "ThinkPadX230",
+            Architecture::X86_64,
+            vec![intel, "usesIntelVaapiDriver"],
+        ),
+        (
+            "ThinkPadX240",
+            Architecture::X86_64,
+            vec![intel, "usesIntelVaapiDriver"],
+        ),
+        (
+            "ThinkPadX250",
+            Architecture::X86_64,
+            vec![
+                intel,
+                "usesIntelVaapiDriver loadsUsbStorage loadsRtsxPciSdmmc",
+            ],
+        ),
+    ];
+    assert_eq!(library.model_identity_vector.len(), rows.len());
+    for (model, architecture, expected) in rows {
+        let mut host = installation();
+        let MachineDefinition::Metal(metal) = &mut host.machine_definition else {
+            unreachable!()
+        };
+        metal.hardware.model_name_option = Some(text(model));
+        metal.architecture = architecture;
+        host.capabilities
+            .0
+            .push(NodeCapability::HardwareVideo(NoSettings {}));
+        let needs = library.requirements(&host).unwrap();
+        let json = serde_json::to_value(&needs).unwrap();
+        let actual: BTreeSet<_> = json
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter(|(_, value)| value.as_bool() == Some(true))
+            .map(|(key, _)| key.as_str())
+            .collect();
+        assert_eq!(
+            actual,
+            expected
+                .iter()
+                .flat_map(|part| part.split_whitespace())
+                .collect(),
+            "{model}"
+        );
+        if model == "ThinkPadT14Gen5Intel" {
+            assert_eq!(needs.wake_suppression.acpi, ["GLAN", "XHCI"]);
+            assert_eq!(needs.wake_suppression.pci, ["0000:00:1f.6", "0000:00:14.0"]);
+            assert_eq!(needs.wake_suppression.ethernet, ["0000:00:1f.6"]);
+        } else if model == "ThinkPadT14Gen2Intel" {
+            assert_eq!(
+                needs.wake_suppression.acpi,
+                ["GLAN", "TXHC", "TDM0", "TDM1", "TRP0", "TRP2"]
+            );
+            assert!(
+                needs.wake_suppression.pci.is_empty() && needs.wake_suppression.ethernet.is_empty()
+            );
+        } else {
+            assert_eq!(needs.wake_suppression, WakeSuppression::default());
+        }
+        let MachineDefinition::Metal(metal) = &mut host.machine_definition else {
+            unreachable!()
+        };
+        metal.hardware.first_integer_option = Some(11);
+        assert!(!library.requirements(&host).unwrap().needs_vpl_runtime);
+        let MachineDefinition::Metal(metal) = &mut host.machine_definition else {
+            unreachable!()
+        };
+        metal.hardware.first_integer_option = Some(12);
+        host.capabilities
+            .0
+            .retain(|c| !matches!(c, NodeCapability::HardwareVideo(_)));
+        assert!(!library.requirements(&host).unwrap().needs_vpl_runtime);
+    }
+}
+
+#[test]
+fn a_declared_part_applies_to_its_own_computer_even_without_a_catalogued_model() {
+    let library = reference_library();
+    for name in [None, Some("unlisted"), Some("all-x86-64")] {
+        let mut host = installation();
+        let MachineDefinition::Metal(metal) = &mut host.machine_definition else {
+            unreachable!()
+        };
+        metal.hardware.model_name_option = name.map(text);
+        let other = host.clone();
+        let MachineDefinition::Metal(metal) = &mut host.machine_definition else {
+            unreachable!()
+        };
+        metal
+            .hardware
+            .hardware_part_vector
+            .push(HardwarePart("Ax211Bluetooth".into()));
+        assert!(library.requirements(&host).unwrap().needs_linux_firmware);
+        let before = library.requirements(&other).unwrap();
+        assert!(!before.needs_linux_firmware);
+        if name != Some("all-x86-64") {
+            assert_eq!(before, HardwareRequirements::default());
+        }
+    }
+    let mut vm = local_vm();
+    let MachineDefinition::VirtualMachine(guest) = &mut vm.machine_definition else {
+        unreachable!()
+    };
+    guest.hardware.model_name_option = Some(text("ThinkPadT14Gen5Intel"));
+    guest
+        .hardware
+        .hardware_part_vector
+        .push(HardwarePart("Ax211Bluetooth".into()));
+    assert_eq!(
+        library.requirements(&vm).unwrap(),
+        HardwareRequirements::default()
+    );
+}
+
+#[test]
+fn a_catalogued_model_on_a_different_architecture_is_a_named_conflict() {
+    let mut host = installation();
+    let MachineDefinition::Metal(metal) = &mut host.machine_definition else {
+        unreachable!()
+    };
+    metal.architecture = Architecture::Arm64;
+    let mut proposal = definition(Vec::new(), vec![host]);
+    proposal.hardware_library = reference_library();
+    assert!(
+        matches!(proposal.resolve(), Err(Error::HardwareArchitectureConflict {
+        node, model, declared: Architecture::Arm64
+    }) if node=="zeus" && model=="ThinkPadT14Gen5Intel")
+    );
+}
 #[test]
 fn resume_is_reported_from_the_installation_and_no_other_source() {
     let mut host = installation();
@@ -1177,6 +1367,14 @@ fn builder_destinations_require_both_center_and_receiver_qualification() {
             client.node.builder_configs.len(),
             usize::from(expected),
             "{case}"
+        );
+        assert_eq!(
+            receiver.node.is_dedicated_nix_builder, expected,
+            "{case} (self)"
+        );
+        assert_eq!(
+            client.ex_nodes["zeus"].is_dedicated_nix_builder, expected,
+            "{case} (peer)"
         );
         if expected {
             assert_eq!(

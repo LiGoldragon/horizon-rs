@@ -154,7 +154,7 @@ macro_rules! common_definition {
             Hardware {
                 integer, model_name_option, first_integer_option, second_integer_option,
                 location_option,
-            } without mother_board_option,
+            } without mother_board_option [hardware_part_vector = Vec::new()],
             NodeEnvironment { keyboard, compressed_swap_option },
             CompressedSwap { integer },
             NodeNetwork { link_local_ip_vector, node_ip_option, wireguard_pub_key_option, wireguard_proxy_vector, router_interfaces_option },
