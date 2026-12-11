@@ -14,14 +14,14 @@ pub trait DatomDecoding: DatomComposing + Sized {
 
     /// Decodes one authored document of this kind.
     fn decode(text: &str) -> Result<Self, Error> {
-        let reader_budget =
-            usize::try_from(Self::BUDGET).expect("positive decode budget fits usize");
+        let reader_budget = ReaderBudget::try_from(
+            usize::try_from(Self::BUDGET).expect("positive decode budget fits usize"),
+        )
+        .expect("decode budget is a reader budget");
         Potential::<Self>::from(text)
             .actualize(&mut Budget {
                 remaining: Self::BUDGET,
-                reader: ReaderBudget {
-                    remaining: reader_budget,
-                },
+                reader: reader_budget,
                 depth: 0,
                 maximum_depth: 256,
             })

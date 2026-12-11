@@ -5,8 +5,72 @@ use protos::{Compactable, Protosizable};
 fn decimal(value: f64) -> Decimal {
     Decimal::try_from(value).expect("a finite literal is a decimal")
 }
-fn text(value: &str) -> String {
-    value.to_owned()
+/// A text a fixture writes once and reads as whichever scalar head its
+/// position holds.
+trait Texting {
+    fn texting(value: &str) -> Self;
+}
+impl Texting for String {
+    fn texting(value: &str) -> Self {
+        value.to_owned()
+    }
+}
+macro_rules! texting {
+    ($($head:ident),+ $(,)?) => {$(
+        impl Texting for $head {
+            fn texting(value: &str) -> Self {
+                $head(value.to_owned())
+            }
+        }
+    )+};
+}
+texting!(
+    NodeName,
+    ClusterName,
+    UserName,
+    DomainName,
+    ModelName,
+    Location,
+    Interface,
+    WirelessNetworkName,
+    CountryCode,
+    Ipv4Cidr,
+    PciControllerAddress,
+    UsbVendorId,
+    UsbProductId,
+    UsbDeviceRevision,
+    UsbSerialNumber,
+    SecretName,
+    CertificateAuthority,
+    GithubId,
+    Keygrip,
+    DevicePath,
+    MountPath,
+    SshPubKey,
+    NixPubKey,
+    WireguardPubKey,
+    YggPubKey,
+    YggAddress,
+    YggSubnet,
+    LinkLocalIp,
+    NodeIp,
+    TapSubnet,
+    SiteSource,
+    ServedDomain,
+    Tree,
+);
+impl Texting for Master {
+    fn texting(value: &str) -> Self {
+        Master(NodeName::texting(value))
+    }
+}
+impl Texting for Replica {
+    fn texting(value: &str) -> Self {
+        Replica(NodeName::texting(value))
+    }
+}
+fn text<Value: Texting>(value: &str) -> Value {
+    Value::texting(value)
 }
 fn encode(value: &HorizonDefinition) -> String {
     value.datomize(vec![]).protosize().compact()
@@ -15,7 +79,6 @@ fn hardware() -> Hardware {
     Hardware {
         integer: 16,
         model_name_option: Some(text("ThinkPadT14Gen5Intel")),
-        mother_board_option: Some(MotherBoard::Undefined),
         first_integer_option: Some(12),
         second_integer_option: Some(32),
         location_option: Some(text("home-lab")),
@@ -88,7 +151,7 @@ fn node(
         node_network: network,
         node_keys: keys(),
         boolean_option: Some(true),
-        capabilities,
+        capabilities: Capabilities(capabilities),
         fixed_location_option: None,
     }
 }
@@ -125,7 +188,7 @@ fn minimal_live() -> NodeDefinition {
         },
         node_keys: keys(),
         boolean_option: Some(true),
-        capabilities: vec![],
+        capabilities: Capabilities(vec![]),
         fixed_location_option: None,
     }
 }
@@ -203,7 +266,7 @@ fn external_vm() -> NodeDefinition {
 fn definition(selected: Vec<String>, local_nodes: Vec<NodeDefinition>) -> HorizonDefinition {
     HorizonDefinition {
         horizon_configuration: HorizonConfiguration {
-            generic_nodes: vec![graphical_live(), minimal_live()],
+            generic_nodes: GenericNodes(vec![graphical_live(), minimal_live()]),
             domain_configuration: DomainConfiguration {
                 string: text("criome"),
                 domain_name_vector: vec![text("goldragon.criome.net")],
@@ -211,9 +274,9 @@ fn definition(selected: Vec<String>, local_nodes: Vec<NodeDefinition>) -> Horizo
         },
         cluster_definition: ClusterDefinition {
             cluster_name: text("goldragon"),
-            cluster_nodes: local_nodes,
-            generic_node_names: selected,
-            users: vec![UserDefinition {
+            cluster_nodes: ClusterNodes(local_nodes),
+            generic_node_names: GenericNodeNames(selected.into_iter().map(NodeName).collect()),
+            users: Users(vec![UserDefinition {
                 user_name: text("li"),
                 user_role: UserRole::Code,
                 magnitude: Magnitude::Max,
@@ -230,11 +293,11 @@ fn definition(selected: Vec<String>, local_nodes: Vec<NodeDefinition>) -> Horizo
                 editor_option: Some(Editor::Emacs),
                 text_size_option: Some(TextSize::Large),
                 synchronization_vector: vec![],
-            }],
-            domains: vec![DomainDefinition {
+            }]),
+            domains: Domains(vec![DomainDefinition {
                 domain_name: text("goldragon.criome.net"),
                 domain_provider: DomainProvider::Cloudflare,
-            }],
+            }]),
             cluster_trust: ClusterTrust {
                 magnitude: Magnitude::Max,
                 cluster_trust_entry_vector: vec![ClusterTrustEntry {
@@ -354,9 +417,69 @@ fn complete_production_shape_round_trips_and_projects_both_selected_live_install
 }
 
 #[test]
+fn frozen_datom_with_a_motherboard_preserves_the_hardware_positions() {
+    use horizon_lib::artifacts::{
+        ArtifactEncoding, ArtifactProvenance, ConvertingHorizonArtifact, HorizonArtifact,
+        WriterRevision,
+    };
+
+    // Synthetic frozen artifacts keep their six-position Hardware record,
+    // including the motherboard that 0.24 removes. The other positions prove
+    // conversion drops that one position rather than shifting its peers.
+    let mut source = definition(Vec::new(), vec![installation()]);
+    source.horizon_configuration.generic_nodes.0.clear();
+    source.cluster_definition.users.0.clear();
+    let current = encode(&source);
+    let without_motherboard = "{ 16 Some.ThinkPadT14Gen5Intel Some.12 Some.32 Some.home-lab }";
+    assert!(current.contains(without_motherboard), "{current}");
+    for (revision, motherboard) in [
+        (
+            include_str!("../ethos/legacy/writer_019.revision"),
+            "Ondyfaind",
+        ),
+        (
+            include_str!("../ethos/legacy/writer_020.revision"),
+            "Undefined",
+        ),
+    ] {
+        let with_motherboard = format!(
+            "{{ 16 Some.ThinkPadT14Gen5Intel Some.{motherboard} Some.12 Some.32 Some.home-lab }}"
+        );
+        let frozen = current.replacen(without_motherboard, &with_motherboard, 1);
+        let provenance = [ArtifactProvenance {
+            writer: WriterRevision(revision),
+            encoding: ArtifactEncoding::Datom,
+            attested_bytes: frozen.as_bytes(),
+        }];
+        let converted = HorizonArtifact {
+            bytes: frozen.as_bytes(),
+            provenance: &provenance,
+        }
+        .convert()
+        .expect("the frozen artifact converts");
+        let projected = converted
+            .project("zeus")
+            .expect("the converted node projects");
+        assert_eq!(projected.node.machine.hardware.cores, 16);
+        assert_eq!(
+            projected.node.machine.hardware.model.as_deref(),
+            Some("ThinkPadT14Gen5Intel")
+        );
+        // The projected field stays for the JSON's shape, and is always null.
+        assert!(projected.node.machine.hardware.motherboard.is_none());
+        assert_eq!(projected.node.machine.hardware.chip_generation, Some(12));
+        assert_eq!(projected.node.machine.hardware.ram_gib, Some(32));
+        assert_eq!(
+            projected.node.machine.hardware.location.as_deref(),
+            Some("home-lab")
+        );
+    }
+}
+
+#[test]
 fn user_capabilities_project_for_the_viewpoint_node_only() {
     let mut definition = definition(Vec::new(), vec![installation(), local_vm()]);
-    definition.cluster_definition.users[0].user_pub_key_vector = vec![
+    definition.cluster_definition.users.0[0].user_pub_key_vector = vec![
         UserPubKey {
             node_name: text("zeus"),
             ssh_pub_key: text("AAAAuser"),
@@ -391,7 +514,7 @@ fn user_capabilities_project_for_the_viewpoint_node_only() {
     assert!(HorizonDefinition::decode(three_positions.as_ref()).is_err());
 
     let mut unlisted = definition.clone();
-    unlisted.cluster_definition.users[0]
+    unlisted.cluster_definition.users.0[0]
         .user_pub_key_vector
         .remove(0);
     let zeus = unlisted
@@ -409,9 +532,10 @@ fn user_capabilities_project_for_the_viewpoint_node_only() {
 fn open_code_testing_owner_and_stable_codex_project_for_nix() {
     let mut zeus = installation();
     zeus.capabilities
+        .0
         .push(NodeCapability::OpenCodeTesting(text("li")));
     let mut definition = definition(Vec::new(), vec![zeus, local_vm()]);
-    definition.cluster_definition.users[0].user_pub_key_vector[0].user_capability_vector =
+    definition.cluster_definition.users.0[0].user_pub_key_vector[0].user_capability_vector =
         vec![UserCapability::StableCodex];
     let encoded = encode(&definition);
     assert!(encoded.contains("OpenCodeTesting.li"), "{encoded}");
@@ -485,7 +609,7 @@ fn domain_and_github_defaults_follow_the_selected_cluster() {
         .domain_configuration
         .domain_name_vector
         .clear();
-    definition.cluster_definition.users[0].github_id_option = None;
+    definition.cluster_definition.users.0[0].github_id_option = None;
     let horizon = definition
         .project("live-install")
         .expect("defaults project");
@@ -525,7 +649,7 @@ fn fixed_location_projects_without_changing_hardware_location() {
 #[test]
 fn ipv6_node_ip_round_trips() {
     let mut definition = definition(Vec::new(), vec![installation()]);
-    definition.cluster_definition.cluster_nodes[0]
+    definition.cluster_definition.cluster_nodes.0[0]
         .node_network
         .node_ip_option = Some(text("5::7/128"));
     let encoded = encode(&definition);
@@ -561,11 +685,13 @@ fn tailnet_roles_carry_trust_anchor_and_secret_references_to_every_member() {
     let mut controller = installation();
     controller
         .capabilities
+        .0
         .push(NodeCapability::TailnetClient(SecretReference {
             secret_name: text("tailnetPreauthKeyZeus"),
         }));
     controller
         .capabilities
+        .0
         .push(NodeCapability::TailnetController(TailnetController_Data {
             certificate_authority_option: Some(text("MIIBfixtureCertificateAuthority==")),
             tls_certificate_reference: TlsCertificateReference {
@@ -578,6 +704,7 @@ fn tailnet_roles_carry_trust_anchor_and_secret_references_to_every_member() {
     let mut client = local_vm();
     client
         .capabilities
+        .0
         .push(NodeCapability::TailnetClient(SecretReference {
             secret_name: text("tailnetPreauthKeyMercury"),
         }));
@@ -640,6 +767,7 @@ fn router_country_and_usb_downlink_project_for_consumers() {
     let mut gateway = installation();
     gateway
         .capabilities
+        .0
         .push(NodeCapability::UsbDownlink(UsbDownlink_Data {
             ipv4_cidr: text("10.44.0.0/24"),
         }));
@@ -693,7 +821,7 @@ fn router_usb_parent_power_identity() -> RouterUsbParentPowerIdentity {
 #[test]
 fn wired_repair_capabilities_round_trip_project_and_preserve_absence() {
     let mut router = installation();
-    router.capabilities.extend([
+    router.capabilities.0.extend([
         NodeCapability::RouterUsbParentPowerOn(vec![router_usb_parent_power_identity()]),
         NodeCapability::PreferredWiredInternet(text("enp0s31f6")),
     ]);
@@ -760,6 +888,7 @@ fn wired_repair_capabilities_refuse_unscoped_or_unsafe_values() {
     let mut non_router = local_vm();
     non_router
         .capabilities
+        .0
         .push(NodeCapability::RouterUsbParentPowerOn(vec![
             router_usb_parent_power_identity(),
         ]));
@@ -772,6 +901,7 @@ fn wired_repair_capabilities_refuse_unscoped_or_unsafe_values() {
         let mut router = installation();
         router
             .capabilities
+            .0
             .push(NodeCapability::PreferredWiredInternet(text(interface)));
         assert!(matches!(
             definition(Vec::new(), vec![router]).project("zeus"),
@@ -815,14 +945,17 @@ fn builder_destinations_require_both_center_and_receiver_qualification() {
         ),
     ] {
         let mut receiver = installation();
-        receiver.capabilities = if center {
+        receiver.capabilities = Capabilities(if center {
             vec![NodeCapability::Center(NoSettings {})]
         } else {
             vec![NodeCapability::Edge(NoSettings {})]
-        };
+        });
         if builder {
             // None means default slots, not an absent builder capability.
-            receiver.capabilities.push(NodeCapability::NixBuilder(None));
+            receiver
+                .capabilities
+                .0
+                .push(NodeCapability::NixBuilder(None));
         }
         receiver.boolean_option = Some(online);
         if !keyed {
@@ -887,6 +1020,7 @@ fn git_server_capability_names_the_cluster_git_domain_on_a_qualified_node() {
         if capability {
             server
                 .capabilities
+                .0
                 .push(NodeCapability::GitServer(NoSettings {}));
         }
         server.boolean_option = Some(online);
@@ -958,17 +1092,18 @@ fn git_server_capability_names_the_cluster_git_domain_on_a_qualified_node() {
 #[test]
 fn battery_policy_projects_and_preserves_absence() {
     let mut laptop = minimal_live();
-    let name = laptop.node_name.clone();
+    let name = laptop.node_name.0.clone();
     let absent = definition(vec![], vec![laptop.clone()])
         .project(&name)
         .unwrap();
     assert!(absent.node.battery_power_policy.is_none());
     laptop
         .capabilities
+        .0
         .push(NodeCapability::BatteryPowerPolicy(BatteryPowerPolicy {
-            low: 20,
-            critical: 10,
-            action: 5,
+            low: Low(Percent(20)),
+            critical: Critical(Percent(10)),
+            action: Action(Percent(5)),
             critical_power_action: CriticalPowerAction::HybridSleep,
         }));
     let authored = definition(vec![], vec![laptop]);
@@ -994,30 +1129,32 @@ fn battery_policy_requires_one_strictly_descending_bounded_record() {
         let mut laptop = minimal_live();
         laptop
             .capabilities
+            .0
             .push(NodeCapability::BatteryPowerPolicy(BatteryPowerPolicy {
-                low: values[0],
-                critical: values[1],
-                action: values[2],
+                low: Low(Percent(values[0])),
+                critical: Critical(Percent(values[1])),
+                action: Action(Percent(values[2])),
                 critical_power_action: CriticalPowerAction::HybridSleep,
             }));
         assert!(definition(vec![], vec![laptop]).resolve().is_err());
     }
     let mut laptop = minimal_live();
     let policy = NodeCapability::BatteryPowerPolicy(BatteryPowerPolicy {
-        low: 20,
-        critical: 10,
-        action: 5,
+        low: Low(Percent(20)),
+        critical: Critical(Percent(10)),
+        action: Action(Percent(5)),
         critical_power_action: CriticalPowerAction::HybridSleep,
     });
-    laptop.capabilities = vec![policy.clone(), policy];
+    laptop.capabilities = Capabilities(vec![policy.clone(), policy]);
     assert!(definition(vec![], vec![laptop]).resolve().is_err());
     let mut laptop = minimal_live();
     laptop
         .capabilities
+        .0
         .push(NodeCapability::BatteryPowerPolicy(BatteryPowerPolicy {
-            low: 100,
-            critical: 1,
-            action: 0,
+            low: Low(Percent(100)),
+            critical: Critical(Percent(1)),
+            action: Action(Percent(0)),
             critical_power_action: CriticalPowerAction::HybridSleep,
         }));
     assert!(definition(vec![], vec![laptop]).resolve().is_ok());
@@ -1031,11 +1168,12 @@ fn headroom_projects_the_authored_watermarks_only_on_the_configured_node() {
     let absent = serde_json::to_value(absent).expect("projected JSON without headroom");
     assert!(absent["node"].get("headroom").is_none());
 
-    source.horizon_configuration.generic_nodes[0]
+    source.horizon_configuration.generic_nodes.0[0]
         .capabilities
+        .0
         .push(NodeCapability::Headroom(Headroom {
-            low_watermark: 8,
-            high_watermark: 21,
+            low_watermark: LowWatermark(Gibibytes(8)),
+            high_watermark: HighWatermark(Gibibytes(21)),
         }));
     let decoded = HorizonDefinition::decode(&encode(&source)).expect("authored Datom");
     assert_eq!(decoded, source);
@@ -1058,7 +1196,7 @@ fn headroom_projects_the_authored_watermarks_only_on_the_configured_node() {
 #[test]
 fn headroom_refuses_zero_negative_unordered_and_duplicate_policies() {
     let node = minimal_live();
-    let name = node.node_name.clone();
+    let name = node.node_name.0.clone();
     for watermarks in [
         vec![(0, 21)],
         vec![(-1, 21)],
@@ -1067,16 +1205,14 @@ fn headroom_refuses_zero_negative_unordered_and_duplicate_policies() {
         vec![(8, 21), (9, 31)],
     ] {
         let mut node = node.clone();
-        node.capabilities.extend(
-            watermarks
-                .into_iter()
-                .map(|(low_watermark, high_watermark)| {
-                    NodeCapability::Headroom(Headroom {
-                        low_watermark,
-                        high_watermark,
-                    })
-                }),
-        );
+        node.capabilities.0.extend(watermarks.into_iter().map(
+            |(low_watermark, high_watermark)| {
+                NodeCapability::Headroom(Headroom {
+                    low_watermark: LowWatermark(Gibibytes(low_watermark)),
+                    high_watermark: HighWatermark(Gibibytes(high_watermark)),
+                })
+            },
+        ));
         let source = definition(vec![], vec![node]);
         assert!(matches!(
             source.horizon_configuration.compose(source.cluster_definition),
@@ -1084,9 +1220,9 @@ fn headroom_refuses_zero_negative_unordered_and_duplicate_policies() {
         ));
     }
     let mut node = node;
-    node.capabilities.push(NodeCapability::Headroom(Headroom {
-        low_watermark: 1,
-        high_watermark: i64::MAX,
+    node.capabilities.0.push(NodeCapability::Headroom(Headroom {
+        low_watermark: LowWatermark(Gibibytes(1)),
+        high_watermark: HighWatermark(Gibibytes(i64::MAX)),
     }));
     assert!(definition(vec![], vec![node]).project(&name).is_ok());
 }
@@ -1094,7 +1230,7 @@ fn headroom_refuses_zero_negative_unordered_and_duplicate_policies() {
 #[test]
 fn user_synchronization_round_trips_and_projects() {
     let mut source = definition(vec![text("live-install")], vec![installation()]);
-    let user = &mut source.cluster_definition.users[0];
+    let user = &mut source.cluster_definition.users.0[0];
     let mut key = user.user_pub_key_vector[0].clone();
     key.node_name = text("live-install");
     user.user_pub_key_vector.push(key);
@@ -1113,7 +1249,7 @@ fn user_synchronization_round_trips_and_projects() {
 #[test]
 fn synchronization_replica_authorizes_master_without_a_home_identity() {
     let mut source = definition(vec![text("live-install")], vec![installation()]);
-    let user = &mut source.cluster_definition.users[0];
+    let user = &mut source.cluster_definition.users.0[0];
     user.user_pub_key_vector[0].node_name = text("live-install");
     user.synchronization_vector.push(Synchronization {
         master: text("live-install"),
@@ -1135,7 +1271,7 @@ fn synchronization_replica_authorizes_master_without_a_home_identity() {
 #[test]
 fn synchronization_refuses_endpoint_and_tree_errors() {
     let mut source = definition(vec![text("live-install")], vec![installation()]);
-    let user = &mut source.cluster_definition.users[0];
+    let user = &mut source.cluster_definition.users.0[0];
     let mut key = user.user_pub_key_vector[0].clone();
     key.node_name = text("live-install");
     user.user_pub_key_vector.push(key);
@@ -1160,7 +1296,7 @@ fn synchronization_refuses_endpoint_and_tree_errors() {
         "code\t",
     ] {
         let mut invalid = source.clone();
-        invalid.cluster_definition.users[0].synchronization_vector[0].tree = text(tree);
+        invalid.cluster_definition.users.0[0].synchronization_vector[0].tree = text(tree);
         assert!(
             matches!(
                 invalid.resolve(),
@@ -1170,19 +1306,19 @@ fn synchronization_refuses_endpoint_and_tree_errors() {
         );
     }
     let mut invalid = source.clone();
-    invalid.cluster_definition.users[0].synchronization_vector[0].replica = text("absent");
+    invalid.cluster_definition.users.0[0].synchronization_vector[0].replica = text("absent");
     assert!(matches!(
         invalid.resolve(),
         Err(Error::SynchronizationUnknownNode { .. })
     ));
     let mut invalid = source.clone();
-    invalid.cluster_definition.users[0].synchronization_vector[0].replica = text("live-install");
+    invalid.cluster_definition.users.0[0].synchronization_vector[0].replica = text("live-install");
     assert!(matches!(
         invalid.resolve(),
         Err(Error::SynchronizationSameNode { .. })
     ));
     let mut invalid = source.clone();
-    invalid.cluster_definition.users[0]
+    invalid.cluster_definition.users.0[0]
         .user_pub_key_vector
         .clear();
     assert!(matches!(
@@ -1191,9 +1327,9 @@ fn synchronization_refuses_endpoint_and_tree_errors() {
     ));
     for tree in ["code", "code/nested"] {
         let mut invalid = source.clone();
-        let mut duplicate = invalid.cluster_definition.users[0].synchronization_vector[0].clone();
+        let mut duplicate = invalid.cluster_definition.users.0[0].synchronization_vector[0].clone();
         duplicate.tree = text(tree);
-        invalid.cluster_definition.users[0]
+        invalid.cluster_definition.users.0[0]
             .synchronization_vector
             .push(duplicate);
         assert!(matches!(
@@ -1215,17 +1351,18 @@ fn memory_ceiling_and_battery_care_project_only_on_the_configured_node() {
     assert_eq!(absent["node"]["behavesAs"]["memoryCeiling"], false);
     assert_eq!(absent["node"]["behavesAs"]["batteryCare"], false);
 
-    source.cluster_definition.cluster_nodes[0]
+    source.cluster_definition.cluster_nodes.0[0]
         .capabilities
+        .0
         .extend([
             NodeCapability::MemoryCeiling(MemoryCeiling {
-                user_share: 60,
-                system_share: 20,
+                user_share: UserShare(Percent(60)),
+                system_share: SystemShare(Percent(20)),
             }),
             NodeCapability::BatteryCare(BatteryCare {
-                resume: 75,
-                limit: 80,
-                full_every: 30,
+                resume: Resume(Percent(75)),
+                limit: Limit(Percent(80)),
+                full_every: FullEvery(Days(30)),
             }),
         ]);
     let encoded = encode(&source);
@@ -1262,7 +1399,7 @@ fn memory_ceiling_and_battery_care_project_only_on_the_configured_node() {
 #[test]
 fn memory_ceiling_refuses_out_of_range_shares_no_reserve_and_duplicates() {
     let node = minimal_live();
-    let name = node.node_name.clone();
+    let name = node.node_name.0.clone();
     for shares in [
         vec![(0, 20)],
         vec![(60, 0)],
@@ -1272,10 +1409,11 @@ fn memory_ceiling_refuses_out_of_range_shares_no_reserve_and_duplicates() {
     ] {
         let mut node = node.clone();
         node.capabilities
+            .0
             .extend(shares.into_iter().map(|(user_share, system_share)| {
                 NodeCapability::MemoryCeiling(MemoryCeiling {
-                    user_share,
-                    system_share,
+                    user_share: UserShare(Percent(user_share)),
+                    system_share: SystemShare(Percent(system_share)),
                 })
             }));
         let source = definition(vec![], vec![node]);
@@ -1286,9 +1424,10 @@ fn memory_ceiling_refuses_out_of_range_shares_no_reserve_and_duplicates() {
     }
     let mut node = node;
     node.capabilities
+        .0
         .push(NodeCapability::MemoryCeiling(MemoryCeiling {
-            user_share: 62,
-            system_share: 15,
+            user_share: UserShare(Percent(62)),
+            system_share: SystemShare(Percent(15)),
         }));
     assert!(definition(vec![], vec![node]).project(&name).is_ok());
 }
@@ -1296,7 +1435,7 @@ fn memory_ceiling_refuses_out_of_range_shares_no_reserve_and_duplicates() {
 #[test]
 fn battery_care_refuses_unordered_levels_a_level_above_full_and_duplicates() {
     let node = minimal_live();
-    let name = node.node_name.clone();
+    let name = node.node_name.0.clone();
     for cares in [
         vec![(0, 80, 30)],
         vec![(80, 80, 30)],
@@ -1307,11 +1446,12 @@ fn battery_care_refuses_unordered_levels_a_level_above_full_and_duplicates() {
     ] {
         let mut node = node.clone();
         node.capabilities
+            .0
             .extend(cares.into_iter().map(|(resume, limit, full_every)| {
                 NodeCapability::BatteryCare(BatteryCare {
-                    resume,
-                    limit,
-                    full_every,
+                    resume: Resume(Percent(resume)),
+                    limit: Limit(Percent(limit)),
+                    full_every: FullEvery(Days(full_every)),
                 })
             }));
         let source = definition(vec![], vec![node]);
@@ -1322,10 +1462,11 @@ fn battery_care_refuses_unordered_levels_a_level_above_full_and_duplicates() {
     }
     let mut node = node;
     node.capabilities
+        .0
         .push(NodeCapability::BatteryCare(BatteryCare {
-            resume: 99,
-            limit: 100,
-            full_every: 1,
+            resume: Resume(Percent(99)),
+            limit: Limit(Percent(100)),
+            full_every: FullEvery(Days(1)),
         }));
     assert!(definition(vec![], vec![node]).project(&name).is_ok());
 }
@@ -1345,8 +1486,9 @@ fn media_center_projects_its_startup_by_name() {
         serde_json::to_value(absent).expect("JSON")["node"]["behavesAs"]["mediaCenter"],
         false
     );
-    source.cluster_definition.cluster_nodes[0]
+    source.cluster_definition.cluster_nodes.0[0]
         .capabilities
+        .0
         .push(NodeCapability::MediaCenter(MediaCenter {
             media_center_startup: MediaCenterStartup::ByHand,
         }));
@@ -1368,13 +1510,13 @@ fn media_center_projects_its_startup_by_name() {
 #[test]
 fn media_center_refuses_opposite_and_identical_duplicate_startup_policies() {
     let node = minimal_live();
-    let name = node.node_name.clone();
+    let name = node.node_name.0.clone();
     for (first, second) in [
         (MediaCenterStartup::AtBoot, MediaCenterStartup::ByHand),
         (MediaCenterStartup::ByHand, MediaCenterStartup::ByHand),
     ] {
         let mut node = node.clone();
-        node.capabilities.extend([
+        node.capabilities.0.extend([
             NodeCapability::MediaCenter(MediaCenter {
                 media_center_startup: first,
             }),
@@ -1390,6 +1532,7 @@ fn media_center_refuses_opposite_and_identical_duplicate_startup_policies() {
     }
     let mut node = node;
     node.capabilities
+        .0
         .push(NodeCapability::MediaCenter(MediaCenter {
             media_center_startup: MediaCenterStartup::AtBoot,
         }));
@@ -1458,7 +1601,7 @@ fn sizes_reach_nix_as_the_magnitudes_they_reach() {
 #[test]
 fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
     let mut definition = definition(Vec::new(), vec![installation(), local_vm()]);
-    definition.cluster_definition.users[0].user_pub_key_vector = vec![
+    definition.cluster_definition.users.0[0].user_pub_key_vector = vec![
         UserPubKey {
             node_name: text("zeus"),
             ssh_pub_key: text("AAAAuser"),
@@ -1500,7 +1643,7 @@ fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
     );
 
     let mut unlisted = decoded.clone();
-    unlisted.cluster_definition.users[0]
+    unlisted.cluster_definition.users.0[0]
         .user_pub_key_vector
         .remove(0);
     let zeus = serde_json::to_value(&unlisted.project("zeus").expect("zeus").users[0])
@@ -1514,4 +1657,149 @@ fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
             "nexusDevelopment": false
         })
     );
+}
+
+#[test]
+fn compose_command_reads_and_prints_with_its_head() {
+    let request =
+        "Compose.{ /etc/horizon/configuration.datom /etc/horizon/cluster-definition.datom }";
+    let command = CompositionCommand::decode(request).expect("the Compose command reads");
+    assert_eq!(
+        command,
+        CompositionCommand::Compose(CompositionRequest {
+            first_string: text("/etc/horizon/configuration.datom"),
+            second_string: text("/etc/horizon/cluster-definition.datom"),
+        })
+    );
+    assert_eq!(command.datomize(vec![]).protosize().compact(), request);
+    assert!(CompositionCommand::decode("{ /a /b }").is_err());
+    // A minted word of a carried open enum has no text form yet
+    // (`CarriedMintHasNoForm`), bare or with a request.
+    assert!(CompositionCommand::decode("weaving").is_err());
+    assert!(CompositionCommand::decode("weaving.{ /a /b }").is_err());
+}
+
+#[test]
+fn persona_development_reads_and_prints_as_before() {
+    let mut zeus = installation();
+    zeus.capabilities
+        .0
+        .push(NodeCapability::PersonaDevelopment(vec![
+            PersonaCapability::GitoliteServer,
+        ]));
+    let definition = definition(Vec::new(), vec![zeus, local_vm()]);
+    let encoded = encode(&definition);
+    assert!(
+        encoded.contains("PersonaDevelopment.[ GitoliteServer ]"),
+        "{encoded}"
+    );
+    let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("the definition reads");
+    assert_eq!(decoded, definition);
+    assert_eq!(encode(&decoded), encoded);
+    let horizon = decoded.project("zeus").expect("zeus projects");
+    assert_eq!(
+        horizon
+            .node
+            .capabilities
+            .iter()
+            .find(|capability| matches!(capability, Capability::PersonaDevelopment { .. })),
+        Some(&Capability::PersonaDevelopment {
+            capabilities: vec!["GitoliteServer".to_owned()],
+        })
+    );
+}
+
+#[test]
+fn domain_provider_and_site_renderer_read_and_print_as_before() {
+    let definition = definition(Vec::new(), vec![installation(), local_vm()]);
+    let encoded = encode(&definition);
+    assert!(
+        encoded.contains("{ goldragon.criome.net Cloudflare }"),
+        "{encoded}"
+    );
+    assert!(
+        encoded.contains("WebHost.[ { example.com github:org/site/rev MarkdownStatic } ]"),
+        "{encoded}"
+    );
+    let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("the definition reads");
+    assert_eq!(decoded, definition);
+    assert_eq!(encode(&decoded), encoded);
+    let horizon = decoded.project("zeus").expect("zeus projects");
+    assert_eq!(horizon.domains[0].provider, "Cloudflare");
+    assert!(horizon.node.capabilities.iter().any(|capability| matches!(
+        capability,
+        Capability::WebHost { sites } if sites[0].renderer == "MarkdownStatic"
+    )));
+}
+
+#[test]
+fn an_open_word_is_a_minted_uncapitalized_word_and_projects_by_name() {
+    let definition = definition(Vec::new(), vec![installation(), local_vm()]);
+    let encoded = encode(&definition);
+    let minted = encoded.replace(
+        "{ goldragon.criome.net Cloudflare }",
+        "{ goldragon.criome.net weaving }",
+    );
+    assert_ne!(minted, encoded);
+    let decoded = HorizonDefinition::decode(minted.as_ref()).expect("a minted word reads");
+    assert_eq!(encode(&decoded), minted);
+    assert_eq!(
+        decoded.project("zeus").expect("zeus projects").domains[0].provider,
+        "weaving"
+    );
+    let capitalized = encoded.replace(
+        "{ goldragon.criome.net Cloudflare }",
+        "{ goldragon.criome.net Weaving }",
+    );
+    assert!(HorizonDefinition::decode(capitalized.as_ref()).is_err());
+}
+
+#[test]
+fn fixed_and_added_horizon_words_round_trip_and_project_by_their_authored_names() {
+    let mut installation = installation();
+    installation
+        .capabilities
+        .0
+        .push(NodeCapability::PersonaDevelopment(vec![
+            PersonaCapability::GitoliteServer,
+        ]));
+    let definition = definition(Vec::new(), vec![installation]);
+    let fixed = encode(&definition);
+    assert!(
+        fixed.contains("WebHost.[ { example.com github:org/site/rev MarkdownStatic } ]"),
+        "{fixed}"
+    );
+    assert!(
+        fixed.contains("PersonaDevelopment.[ GitoliteServer ]"),
+        "{fixed}"
+    );
+    assert!(
+        fixed.contains("[ { goldragon.criome.net Cloudflare } ]"),
+        "{fixed}"
+    );
+    let fixed_read = HorizonDefinition::decode(fixed.as_ref()).expect("the fixed words read");
+    assert_eq!(encode(&fixed_read), fixed);
+
+    let added = fixed
+        .replace("MarkdownStatic", "siteGenerator")
+        .replace("GitoliteServer", "repositoryHost")
+        .replace("Cloudflare", "domainProvider");
+    let added_read = HorizonDefinition::decode(added.as_ref()).expect("the added words read");
+    assert_eq!(encode(&added_read), added);
+    let horizon = added_read.project("zeus").expect("the added words project");
+    assert_eq!(horizon.domains[0].provider, "domainProvider");
+    assert!(horizon.node.capabilities.iter().any(|capability| {
+        matches!(
+            capability,
+            Capability::WebHost { sites }
+                if sites[0].renderer == "siteGenerator"
+        )
+    }));
+    assert!(horizon.node.capabilities.iter().any(|capability| {
+        matches!(
+            capability,
+            Capability::PersonaDevelopment { capabilities }
+                if capabilities == &["repositoryHost"]
+        )
+    }));
 }

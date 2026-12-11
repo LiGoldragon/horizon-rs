@@ -24,7 +24,13 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let CompositionCommand::Compose(request) = request;
+    let request = match request {
+        CompositionCommand::Compose(request) => request,
+        CompositionCommand::Added(_) => {
+            eprintln!("error: horizon-compose acts on Compose alone");
+            return ExitCode::from(2);
+        }
+    };
     let configuration = match std::fs::read_to_string(&request.first_string) {
         Ok(text) => match HorizonConfiguration::decode(&text) {
             Ok(configuration) => configuration,

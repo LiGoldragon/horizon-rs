@@ -1,10 +1,12 @@
 //! The textual name a projected enumeration carries, and magnitude ordering.
 
+use datom_codec::OpenEnum;
+
 use crate::*;
 
 /// The one name an authored enumeration is known by in a projected Horizon.
 pub(crate) trait Named {
-    fn name(&self) -> &'static str;
+    fn name(&self) -> &str;
 }
 
 impl Named for Architecture {
@@ -96,14 +98,6 @@ impl Named for FsType {
     }
 }
 
-impl Named for MotherBoard {
-    fn name(&self) -> &'static str {
-        match self {
-            MotherBoard::Undefined => "Undefined",
-        }
-    }
-}
-
 impl Named for WlanBand {
     fn name(&self) -> &'static str {
         match self {
@@ -134,18 +128,14 @@ impl Named for KvmAvailability {
 }
 
 impl Named for SiteRenderer {
-    fn name(&self) -> &'static str {
-        match self {
-            SiteRenderer::MarkdownStatic => "MarkdownStatic",
-        }
+    fn name(&self) -> &str {
+        OpenEnum::variant_name(self)
     }
 }
 
 impl Named for PersonaCapability {
-    fn name(&self) -> &'static str {
-        match self {
-            PersonaCapability::GitoliteServer => "GitoliteServer",
-        }
+    fn name(&self) -> &str {
+        OpenEnum::variant_name(self)
     }
 }
 
@@ -171,10 +161,8 @@ impl Named for UserRole {
 }
 
 impl Named for DomainProvider {
-    fn name(&self) -> &'static str {
-        match self {
-            DomainProvider::Cloudflare => "Cloudflare",
-        }
+    fn name(&self) -> &str {
+        OpenEnum::variant_name(self)
     }
 }
 

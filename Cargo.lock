@@ -141,8 +141,8 @@ checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
 
 [[package]]
 name = "datom-codec"
-version = "0.32.2"
-source = "git+https://github.com/LiGoldragon/datom-codec?rev=4dff16b4f7412febc3b71aac8b49680cd20988cb#4dff16b4f7412febc3b71aac8b49680cd20988cb"
+version = "0.40.0"
+source = "git+https://github.com/LiGoldragon/datom-codec?rev=740e59ca7f30ab6faa675537d896fb9a38f46d1c#740e59ca7f30ab6faa675537d896fb9a38f46d1c"
 dependencies = [
  "datom-codec-derive",
  "protos",
@@ -151,8 +151,8 @@ dependencies = [
 
 [[package]]
 name = "datom-codec-derive"
-version = "0.32.0"
-source = "git+https://github.com/LiGoldragon/datom-codec?rev=4dff16b4f7412febc3b71aac8b49680cd20988cb#4dff16b4f7412febc3b71aac8b49680cd20988cb"
+version = "0.35.0"
+source = "git+https://github.com/LiGoldragon/datom-codec?rev=740e59ca7f30ab6faa675537d896fb9a38f46d1c#740e59ca7f30ab6faa675537d896fb9a38f46d1c"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -167,8 +167,8 @@ checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
 
 [[package]]
 name = "ethos-zero"
-version = "16.0.0"
-source = "git+https://github.com/LiGoldragon/ethos-zero?rev=c2653dd82adbdb1f1f2f654405c6620e0d06fd58#c2653dd82adbdb1f1f2f654405c6620e0d06fd58"
+version = "36.0.0"
+source = "git+https://github.com/LiGoldragon/ethos-zero?rev=e6081fccf52a60b8facd8f66b79f733f5e093689#e6081fccf52a60b8facd8f66b79f733f5e093689"
 dependencies = [
  "datom-codec",
  "prettyplease",
@@ -217,7 +217,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "horizon-cli"
-version = "0.23.2"
+version = "0.24.0"
 dependencies = [
  "clap",
  "datom-codec",
@@ -228,7 +228,7 @@ dependencies = [
 
 [[package]]
 name = "horizon-lib"
-version = "0.23.2"
+version = "0.24.0"
 dependencies = [
  "datom-codec",
  "ethos-zero",
@@ -337,8 +337,8 @@ dependencies = [
 
 [[package]]
 name = "protos"
-version = "0.32.2"
-source = "git+https://github.com/LiGoldragon/protos?rev=15b41da8f2579e73ead59bc0c2b97529b8ac32d3#15b41da8f2579e73ead59bc0c2b97529b8ac32d3"
+version = "0.37.0"
+source = "git+https://github.com/LiGoldragon/protos?rev=e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3#e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3"
 dependencies = [
  "rkyv",
 ]

@@ -69,10 +69,8 @@ Signal
   TextSize.[ ExtraSmall Small Medium Large ExtraLarge ]
   ; how an installed node boots
   Bootloader.[ Uefi Mbr Uboot ]
-  ; a known motherboard
-  MotherBoard.[ Undefined ]
   ; who serves a public domain's DNS
-  DomainProvider.[ Cloudflare ]
+  DomainProvider.( Cloudflare )
   ; a wireless frequency band
   WlanBand.[ TwoG FiveG SixG ]
   ; a wireless standard
@@ -80,20 +78,20 @@ Signal
   ; whether a virtual machine host offers KVM
   KvmAvailability.[ Available Absent ]
   ; how a hosted site is rendered
-  SiteRenderer.[ MarkdownStatic ]
+  SiteRenderer.( MarkdownStatic )
   ; a disk's filesystem
   FsType.[ Ext2 Ext3 Ext4 Btrfs Xfs Zfs F2fs Bcachefs Vfat Exfat Ntfs Tmpfs ]
-  ; core count, model, motherboard, chip generation, RAM in GiB, location
-  Hardware.{ Integer Option<ModelName> Option<MotherBoard> Option<Integer> Option<Integer> Option<Location> }
+  ; core count, model, chip generation, RAM in GiB, location
+  Hardware.{ Integer Option<ModelName> Option<Integer> Option<Integer> Option<Location> }
   ; where a virtual machine runs: on a cluster node (its host, further
   ; hosts, the user that runs it, an architecture other than the host's),
   ; or outside the cluster (the provider's place and the architecture)
-  VirtualMachineHost.[ Cluster.{ NodeName Vector<NodeName> Option<UserName> Option<Architecture> } External.{ String Architecture } ]
+  VirtualMachineHost.[ Cluster.{ NodeName ⟦NodeName⟧ Option<UserName> Option<Architecture> } External.{ String Architecture } ]
   ; a machine: metal (architecture and hardware) or a virtual machine
   ; (its host, hardware and disk size in GiB)
   MachineDefinition.[ Metal.{ Architecture Hardware } VirtualMachine.{ VirtualMachineHost Hardware Option<Integer> } ]
   ; a disk: device, mount point, filesystem, mount options
-  DiskLayout.{ DevicePath MountPath FsType Vector<String> }
+  DiskLayout.{ DevicePath MountPath FsType ⟦String⟧ }
   ; a swap device and its size in MiB
   SwapDevice.{ DevicePath Option<Integer> }
   ; compressed swap, as a percent of memory
@@ -103,7 +101,7 @@ Signal
   ; the node's keyboard and compressed swap
   NodeEnvironment.{ Keyboard Option<CompressedSwap> }
   ; an installed node's bootloader, disks and swap devices
-  Installation.{ Bootloader Vector<DiskLayout> Vector<SwapDevice> }
+  Installation.{ Bootloader ⟦DiskLayout⟧ ⟦SwapDevice⟧ }
   ; a live node carries no persistent layout
   LiveDefinition.{}
   ; whether a node runs live or installed
@@ -122,11 +120,11 @@ Signal
   RouterInterfaces.{ Interface Interface WlanBand Integer WlanStandard Option<SecretReference> Option<BackupWireless> CountryCode }
   ; a node's link-local addresses, node address, WireGuard key, WireGuard
   ; proxies and router interfaces
-  NodeNetwork.{ Vector<LinkLocalIp> Option<NodeIp> Option<WireguardPubKey> Vector<WireguardProxy> Option<RouterInterfaces> }
+  NodeNetwork.{ ⟦LinkLocalIp⟧ Option<NodeIp> Option<WireguardPubKey> ⟦WireguardProxy⟧ Option<RouterInterfaces> }
   ; a site a node serves: its domain, source and renderer
   HostedSite.{ ServedDomain SiteSource SiteRenderer }
   ; what a Persona development node serves
-  PersonaCapability.[ GitoliteServer ]
+  PersonaCapability.( GitoliteServer )
   ; a capability with nothing to configure
   NoSettings.{}
   ; a role a node takes on, with the data it needs; OpenCodeTesting names
@@ -148,14 +146,14 @@ Signal
   MediaCenterStartup.[ AtBoot ByHand ]
   MediaCenter.{ MediaCenterStartup }
   RouterUsbParentPowerIdentity.{ PciControllerAddress Integer UsbVendorId UsbProductId UsbDeviceRevision UsbSerialNumber }
-  NodeCapability.[ BatteryPowerPolicy.BatteryPowerPolicy Graphical.NoSettings Center.NoSettings LargeAi.NoSettings Router.NoSettings Edge.NoSettings NextGeneration.NoSettings LowPower.NoSettings TestVm.NoSettings VmTesting.{ Boolean String Option<String> } CloudNode.NoSettings Printing.NoSettings HardwareVideo.NoSettings Nordvpn.NoSettings WifiCertificate.NoSettings TailnetClient.SecretReference TailnetController.{ Option<CertificateAuthority> TlsCertificateReference TlsKeyReference } NixBuilder.Option<Integer> NixCache.NoSettings OpenCodeTesting.UserName PersonaDevelopment.Vector<PersonaCapability> VmHost.{ TapSubnet KvmAvailability Option<Integer> } WebHost.Vector<HostedSite> UsbDownlink.{ Ipv4Cidr } GitServer.NoSettings RouterUsbParentPowerOn.Vector<RouterUsbParentPowerIdentity> PreferredWiredInternet.Interface Headroom.Headroom MemoryCeiling.MemoryCeiling BatteryCare.BatteryCare MediaCenter.MediaCenter ]
-  Capabilities.Vector<NodeCapability>
+  NodeCapability.[ BatteryPowerPolicy.BatteryPowerPolicy Graphical.NoSettings Center.NoSettings LargeAi.NoSettings Router.NoSettings Edge.NoSettings NextGeneration.NoSettings LowPower.NoSettings TestVm.NoSettings VmTesting.{ Boolean String Option<String> } CloudNode.NoSettings Printing.NoSettings HardwareVideo.NoSettings Nordvpn.NoSettings WifiCertificate.NoSettings TailnetClient.SecretReference TailnetController.{ Option<CertificateAuthority> TlsCertificateReference TlsKeyReference } NixBuilder.Option<Integer> NixCache.NoSettings OpenCodeTesting.UserName PersonaDevelopment.⟦PersonaCapability⟧ VmHost.{ TapSubnet KvmAvailability Option<Integer> } WebHost.⟦HostedSite⟧ UsbDownlink.{ Ipv4Cidr } GitServer.NoSettings RouterUsbParentPowerOn.⟦RouterUsbParentPowerIdentity⟧ PreferredWiredInternet.Interface Headroom.Headroom MemoryCeiling.MemoryCeiling BatteryCare.BatteryCare MediaCenter.MediaCenter ]
+  Capabilities.⟦NodeCapability⟧
   ; a node: name, variant, size, trust, machine, environment, network,
   ; keys, whether it is online, capabilities, fixed location
   NodeDefinition.{ NodeName NodeVariant Magnitude Magnitude MachineDefinition NodeEnvironment NodeNetwork NodeKeys Option<Boolean> Capabilities Option<FixedLocation> }
-  GenericNodeNames.Vector<NodeName>
-  GenericNodes.Vector<NodeDefinition>
-  ClusterNodes.Vector<NodeDefinition>
+  GenericNodeNames.⟦NodeName⟧
+  GenericNodes.⟦NodeDefinition⟧
+  ClusterNodes.⟦NodeDefinition⟧
   ; what a user runs on one node: AgentStack runs the agent stack
   ; (Curriculum, Flow Nexus, the Codex servers); CodexCandidate runs the
   ; codex-next candidate server for that user; StableCodex makes the
@@ -165,16 +163,16 @@ Signal
   UserCapability.[ AgentStack CodexCandidate StableCodex NexusDevelopment ]
   ; a user's entry for one node: the node, the user's SSH key and GPG
   ; keygrip there, and what the user runs there
-  UserPubKey.{ NodeName SshPubKey Keygrip Vector<UserCapability> }
+  UserPubKey.{ NodeName SshPubKey Keygrip ⟦UserCapability⟧ }
   ; a user: name, role, size, keyboard, style, GitHub id, fast key repeat,
   ; per-node entries, editor, text size
   Tree.String
   Synchronization.{ Master.NodeName Replica.NodeName Tree }
-  UserDefinition.{ UserName UserRole Magnitude Keyboard Style Option<GithubId> Option<Boolean> Vector<UserPubKey> Option<Editor> Option<TextSize> Vector<Synchronization> }
-  Users.Vector<UserDefinition>
+  UserDefinition.{ UserName UserRole Magnitude Keyboard Style Option<GithubId> Option<Boolean> ⟦UserPubKey⟧ Option<Editor> Option<TextSize> ⟦Synchronization⟧ }
+  Users.⟦UserDefinition⟧
   ; a public domain and who serves its DNS
   DomainDefinition.{ DomainName DomainProvider }
-  Domains.Vector<DomainDefinition>
+  Domains.⟦DomainDefinition⟧
   ; the trust given to another cluster
   ClusterTrustEntry.{ ClusterName Magnitude }
   ; the trust given to a node
@@ -183,9 +181,9 @@ Signal
   UserTrustEntry.{ UserName Magnitude }
   ; the cluster's own trust, which caps every entry, and the entries for
   ; clusters, nodes and users
-  ClusterTrust.{ Magnitude Vector<ClusterTrustEntry> Vector<NodeTrustEntry> Vector<UserTrustEntry> }
+  ClusterTrust.{ Magnitude ⟦ClusterTrustEntry⟧ ⟦NodeTrustEntry⟧ ⟦UserTrustEntry⟧ }
   ; the internal domain suffix and the public domains
-  DomainConfiguration.{ String Vector<DomainName> }
+  DomainConfiguration.{ String ⟦DomainName⟧ }
   ; a cluster: name, local nodes, selected generic node names, users,
   ; domains, trust
   ClusterDefinition.{ ClusterName ClusterNodes GenericNodeNames Users Domains ClusterTrust }
@@ -196,4 +194,4 @@ Signal
   ; the configuration path and the cluster definition path
   CompositionRequest.{ String String }
   ; the one command horizon-compose takes
-  CompositionCommand.[ Compose.CompositionRequest ] ]
+  CompositionCommand.( Compose.CompositionRequest ) ]

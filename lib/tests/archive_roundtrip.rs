@@ -5,11 +5,10 @@ use horizon_lib::*;
 fn hardware_round_trips_through_the_rkyv_archive() {
     let hardware = Hardware {
         integer: 16,
-        model_name_option: Some("ThinkPadT14Gen5Intel".to_owned()),
-        mother_board_option: Some(MotherBoard::Undefined),
+        model_name_option: Some(ModelName("ThinkPadT14Gen5Intel".to_owned())),
         first_integer_option: Some(12),
         second_integer_option: None,
-        location_option: Some("home-lab".to_owned()),
+        location_option: Some(Location("home-lab".to_owned())),
     };
     let bytes = rkyv::to_bytes::<rkyv::rancor::Error>(&hardware).expect("archive");
     let restored = rkyv::from_bytes::<Hardware, rkyv::rancor::Error>(&bytes).expect("read back");
@@ -19,9 +18,9 @@ fn hardware_round_trips_through_the_rkyv_archive() {
 #[test]
 fn user_pub_key_capabilities_round_trip_through_the_rkyv_archive() {
     let key = UserPubKey {
-        node_name: "zeus".to_owned(),
-        ssh_pub_key: "AAAAuser".to_owned(),
-        keygrip: "keygrip".to_owned(),
+        node_name: NodeName("zeus".to_owned()),
+        ssh_pub_key: SshPubKey("AAAAuser".to_owned()),
+        keygrip: Keygrip("keygrip".to_owned()),
         user_capability_vector: vec![
             UserCapability::AgentStack,
             UserCapability::CodexCandidate,
@@ -35,7 +34,7 @@ fn user_pub_key_capabilities_round_trip_through_the_rkyv_archive() {
 
 #[test]
 fn open_code_testing_owner_round_trips_through_the_rkyv_archive() {
-    let capability = NodeCapability::OpenCodeTesting("li".to_owned());
+    let capability = NodeCapability::OpenCodeTesting(UserName("li".to_owned()));
     let bytes = rkyv::to_bytes::<rkyv::rancor::Error>(&capability).expect("archive");
     let restored =
         rkyv::from_bytes::<NodeCapability, rkyv::rancor::Error>(&bytes).expect("read back");
@@ -60,14 +59,14 @@ fn wired_repair_capabilities_round_trip_without_enlarging_main_archive_layout() 
 
     for capability in [
         NodeCapability::RouterUsbParentPowerOn(vec![RouterUsbParentPowerIdentity {
-            pci_controller_address: "0000:c7:00.0".to_owned(),
+            pci_controller_address: PciControllerAddress("0000:c7:00.0".to_owned()),
             integer: 2,
-            usb_vendor_id: "0b95".to_owned(),
-            usb_product_id: "1790".to_owned(),
-            usb_device_revision: "0200".to_owned(),
-            usb_serial_number: "00000000009525".to_owned(),
+            usb_vendor_id: UsbVendorId("0b95".to_owned()),
+            usb_product_id: UsbProductId("1790".to_owned()),
+            usb_device_revision: UsbDeviceRevision("0200".to_owned()),
+            usb_serial_number: UsbSerialNumber("00000000009525".to_owned()),
         }]),
-        NodeCapability::PreferredWiredInternet("enp0s31f6".to_owned()),
+        NodeCapability::PreferredWiredInternet(Interface("enp0s31f6".to_owned())),
     ] {
         let bytes = rkyv::to_bytes::<rkyv::rancor::Error>(&capability).expect("archive");
         let restored =
@@ -82,8 +81,8 @@ fn headroom_appends_to_the_existing_archived_capability_layout() {
     assert_eq!(std::mem::align_of::<ArchivedNodeCapability>(), 1);
 
     let capability = NodeCapability::Headroom(Headroom {
-        low_watermark: 8,
-        high_watermark: 21,
+        low_watermark: LowWatermark(Gibibytes(8)),
+        high_watermark: HighWatermark(Gibibytes(21)),
     });
     let bytes = rkyv::to_bytes::<rkyv::rancor::Error>(&capability).expect("archive Headroom");
     let restored =
@@ -98,13 +97,13 @@ fn memory_ceiling_battery_care_and_media_center_append_to_the_archived_capabilit
 
     for capability in [
         NodeCapability::MemoryCeiling(MemoryCeiling {
-            user_share: 60,
-            system_share: 20,
+            user_share: UserShare(Percent(60)),
+            system_share: SystemShare(Percent(20)),
         }),
         NodeCapability::BatteryCare(BatteryCare {
-            resume: 75,
-            limit: 80,
-            full_every: 30,
+            resume: Resume(Percent(75)),
+            limit: Limit(Percent(80)),
+            full_every: FullEvery(Days(30)),
         }),
         NodeCapability::MediaCenter(MediaCenter {
             media_center_startup: MediaCenterStartup::ByHand,
@@ -120,9 +119,9 @@ fn memory_ceiling_battery_care_and_media_center_append_to_the_archived_capabilit
 #[test]
 fn nexus_development_round_trips_through_the_rkyv_archive() {
     let key = UserPubKey {
-        node_name: "zeus".to_owned(),
-        ssh_pub_key: "AAAAuser".to_owned(),
-        keygrip: "keygrip".to_owned(),
+        node_name: NodeName("zeus".to_owned()),
+        ssh_pub_key: SshPubKey("AAAAuser".to_owned()),
+        keygrip: Keygrip("keygrip".to_owned()),
         user_capability_vector: vec![
             UserCapability::AgentStack,
             UserCapability::CodexCandidate,

@@ -41,7 +41,7 @@ pub type UsbSerialNumber = String;
 pub type SecretName = String;
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct SecretReference {
     pub secret_name: SecretName,
 }
@@ -49,13 +49,13 @@ pub struct SecretReference {
 pub type CertificateAuthority = String;
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct TlsCertificateReference {
     pub secret_name: SecretName,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct TlsKeyReference {
     pub secret_name: SecretName,
 }
@@ -91,7 +91,7 @@ pub type SiteSource = String;
 pub type ServedDomain = String;
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum UserRole {
     Code,
     Multimedia,
@@ -99,14 +99,14 @@ pub enum UserRole {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum Architecture {
     X86_64,
     Arm64,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum Magnitude {
     Zero,
     Min,
@@ -116,28 +116,28 @@ pub enum Magnitude {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum Keyboard {
     Qwerty,
     Colemak,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum Style {
     Vim,
     Emacs,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum Editor {
     Codium,
     Emacs,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum TextSize {
     ExtraSmall,
     Small,
@@ -147,7 +147,7 @@ pub enum TextSize {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum Bootloader {
     Uefi,
     Mbr,
@@ -155,19 +155,19 @@ pub enum Bootloader {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum MotherBoard {
     Undefined,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum DomainProvider {
     Cloudflare,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum WlanBand {
     TwoG,
     FiveG,
@@ -175,7 +175,7 @@ pub enum WlanBand {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum WlanStandard {
     Wifi4,
     Wifi6,
@@ -183,20 +183,20 @@ pub enum WlanStandard {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum KvmAvailability {
     Available,
     Absent,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum SiteRenderer {
     MarkdownStatic,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum FsType {
     Ext2,
     Ext3,
@@ -213,7 +213,7 @@ pub enum FsType {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct Hardware {
     pub integer: i64,
     pub model_name_option: std::option::Option<ModelName>,
@@ -224,7 +224,7 @@ pub struct Hardware {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct Cluster_Data {
     pub node_name: NodeName,
     pub node_name_vector: std::vec::Vec<NodeName>,
@@ -233,28 +233,28 @@ pub struct Cluster_Data {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct External_Data {
     pub string: String,
     pub architecture: Architecture,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum VirtualMachineHost {
     Cluster(Cluster_Data),
     External(External_Data),
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct Metal_Data {
     pub architecture: Architecture,
     pub hardware: Hardware,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct VirtualMachine_Data {
     pub virtual_machine_host: VirtualMachineHost,
     pub hardware: Hardware,
@@ -262,14 +262,14 @@ pub struct VirtualMachine_Data {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum MachineDefinition {
     Metal(Metal_Data),
     VirtualMachine(VirtualMachine_Data),
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct DiskLayout {
     pub device_path: DevicePath,
     pub mount_path: MountPath,
@@ -278,20 +278,20 @@ pub struct DiskLayout {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct SwapDevice {
     pub device_path: DevicePath,
     pub integer_option: std::option::Option<i64>,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct CompressedSwap {
     pub integer: i64,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct FixedLocation {
     pub first_decimal: datom_codec::Decimal,
     pub second_decimal: datom_codec::Decimal,
@@ -300,14 +300,14 @@ pub struct FixedLocation {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct NodeEnvironment {
     pub keyboard: Keyboard,
     pub compressed_swap_option: std::option::Option<CompressedSwap>,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct Installation {
     pub bootloader: Bootloader,
     pub disk_layout_vector: std::vec::Vec<DiskLayout>,
@@ -315,18 +315,18 @@ pub struct Installation {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct LiveDefinition {}
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum NodeVariant {
     Live(LiveDefinition),
     Installation(Installation),
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct YggdrasilKey {
     pub ygg_pub_key: YggPubKey,
     pub ygg_address: YggAddress,
@@ -334,7 +334,7 @@ pub struct YggdrasilKey {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct NodeKeys {
     pub ssh_pub_key: SshPubKey,
     pub nix_pub_key_option: std::option::Option<NixPubKey>,
@@ -342,7 +342,7 @@ pub struct NodeKeys {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct WireguardProxy {
     pub wireguard_pub_key: WireguardPubKey,
     pub string: String,
@@ -350,7 +350,7 @@ pub struct WireguardProxy {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct BackupWireless {
     pub interface: Interface,
     pub wireless_network_name: WirelessNetworkName,
@@ -361,7 +361,7 @@ pub struct BackupWireless {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct RouterInterfaces {
     pub first_interface: Interface,
     pub second_interface: Interface,
@@ -374,7 +374,7 @@ pub struct RouterInterfaces {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct NodeNetwork {
     pub link_local_ip_vector: std::vec::Vec<LinkLocalIp>,
     pub node_ip_option: std::option::Option<NodeIp>,
@@ -384,7 +384,7 @@ pub struct NodeNetwork {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct HostedSite {
     pub served_domain: ServedDomain,
     pub site_source: SiteSource,
@@ -392,17 +392,17 @@ pub struct HostedSite {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum PersonaCapability {
     GitoliteServer,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct NoSettings {}
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct RouterUsbParentPowerIdentity {
     pub pci_controller_address: PciControllerAddress,
     pub integer: i64,
@@ -413,7 +413,7 @@ pub struct RouterUsbParentPowerIdentity {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct VmTesting_Data {
     pub boolean: bool,
     pub string: String,
@@ -421,7 +421,7 @@ pub struct VmTesting_Data {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct TailnetController_Data {
     pub certificate_authority_option: std::option::Option<CertificateAuthority>,
     pub tls_certificate_reference: TlsCertificateReference,
@@ -429,7 +429,7 @@ pub struct TailnetController_Data {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct VmHost_Data {
     pub tap_subnet: TapSubnet,
     pub kvm_availability: KvmAvailability,
@@ -437,13 +437,13 @@ pub struct VmHost_Data {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct UsbDownlink_Data {
     pub ipv4_cidr: Ipv4Cidr,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum NodeCapability {
     Graphical(NoSettings),
     Center(NoSettings),
@@ -476,7 +476,7 @@ pub enum NodeCapability {
 pub type Capabilities = std::vec::Vec<NodeCapability>;
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct NodeDefinition {
     pub node_name: NodeName,
     pub node_variant: NodeVariant,
@@ -498,7 +498,7 @@ pub type GenericNodes = std::vec::Vec<NodeDefinition>;
 pub type ClusterNodes = std::vec::Vec<NodeDefinition>;
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum UserCapability {
     AgentStack,
     CodexCandidate,
@@ -506,7 +506,7 @@ pub enum UserCapability {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct UserPubKey {
     pub node_name: NodeName,
     pub ssh_pub_key: SshPubKey,
@@ -515,7 +515,7 @@ pub struct UserPubKey {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct UserDefinition {
     pub user_name: UserName,
     pub user_role: UserRole,
@@ -532,7 +532,7 @@ pub struct UserDefinition {
 pub type Users = std::vec::Vec<UserDefinition>;
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct DomainDefinition {
     pub domain_name: DomainName,
     pub domain_provider: DomainProvider,
@@ -541,28 +541,28 @@ pub struct DomainDefinition {
 pub type Domains = std::vec::Vec<DomainDefinition>;
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct ClusterTrustEntry {
     pub cluster_name: ClusterName,
     pub magnitude: Magnitude,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct NodeTrustEntry {
     pub node_name: NodeName,
     pub magnitude: Magnitude,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct UserTrustEntry {
     pub user_name: UserName,
     pub magnitude: Magnitude,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct ClusterTrust {
     pub magnitude: Magnitude,
     pub cluster_trust_entry_vector: std::vec::Vec<ClusterTrustEntry>,
@@ -571,14 +571,14 @@ pub struct ClusterTrust {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct DomainConfiguration {
     pub string: String,
     pub domain_name_vector: std::vec::Vec<DomainName>,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct ClusterDefinition {
     pub cluster_name: ClusterName,
     pub cluster_nodes: ClusterNodes,
@@ -589,28 +589,28 @@ pub struct ClusterDefinition {
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct HorizonConfiguration {
     pub generic_nodes: GenericNodes,
     pub domain_configuration: DomainConfiguration,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct HorizonDefinition {
     pub horizon_configuration: HorizonConfiguration,
     pub cluster_definition: ClusterDefinition,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub struct CompositionRequest {
     pub first_string: String,
     pub second_string: String,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Compositional))]
 pub enum CompositionCommand {
     Compose(CompositionRequest),
 }

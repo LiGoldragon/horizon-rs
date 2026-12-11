@@ -28,20 +28,20 @@ impl SynchronizationSshAuthorizing for Synchronization {
             .and_then(|account| account.ssh_public_key.as_ref())
             .ok_or_else(|| Error::SynchronizationUserAbsent {
                 user: user.to_owned(),
-                node: self.master.clone(),
+                node: self.master.0.0.clone(),
             })?;
         let replica = replica_users
             .iter()
             .find(|account| account.name == user)
             .ok_or_else(|| Error::SynchronizationUserAbsent {
                 user: user.to_owned(),
-                node: self.replica.clone(),
+                node: self.replica.0.0.clone(),
             })?;
         if !replica.ssh_public_keys.contains(master_key) {
             return Err(Error::SynchronizationMasterKeyUnauthorized {
                 user: user.to_owned(),
-                master: self.master.clone(),
-                replica: self.replica.clone(),
+                master: self.master.0.0.clone(),
+                replica: self.replica.0.0.clone(),
             });
         }
         Ok(())
@@ -64,28 +64,28 @@ impl SynchronizationsValidating for [UserDefinition] {
     ) -> Result<(), Error> {
         for user in self {
             for synchronization in &user.synchronization_vector {
-                let master = &synchronization.master;
-                let replica = &synchronization.replica;
+                let master = &synchronization.master.0.0;
+                let replica = &synchronization.replica.0.0;
                 if master == replica {
                     return Err(Error::SynchronizationSameNode {
-                        user: user.user_name.clone(),
+                        user: user.user_name.0.clone(),
                         node: master.clone(),
                     });
                 }
                 for node in [master, replica] {
                     if !nodes.contains_key(node) {
                         return Err(Error::SynchronizationUnknownNode {
-                            user: user.user_name.clone(),
+                            user: user.user_name.0.clone(),
                             node: node.clone(),
                         });
                     }
                 }
                 synchronization.authorize_user(
-                    &user.user_name,
+                    &user.user_name.0,
                     &users_by_node[master],
                     &users_by_node[replica],
                 )?;
-                let tree = &synchronization.tree;
+                let tree = &synchronization.tree.0;
                 if tree.is_empty()
                     || tree.starts_with('/')
                     || tree.contains(['\0', '\n', '\r'])
@@ -96,32 +96,34 @@ impl SynchronizationsValidating for [UserDefinition] {
                     })
                 {
                     return Err(Error::SynchronizationInvalidTree {
-                        user: user.user_name.clone(),
+                        user: user.user_name.0.clone(),
                         tree: tree.clone(),
                     });
                 }
             }
             for (index, first) in user.synchronization_vector.iter().enumerate() {
                 for second in &user.synchronization_vector[index + 1..] {
-                    for node in [&first.master, &first.replica] {
-                        if node != &second.master && node != &second.replica {
+                    for node in [&first.master.0.0, &first.replica.0.0] {
+                        if node != &second.master.0.0 && node != &second.replica.0.0 {
                             continue;
                         }
                         if first.tree == second.tree
                             || first
                                 .tree
-                                .strip_prefix(&second.tree)
+                                .0
+                                .strip_prefix(&second.tree.0)
                                 .is_some_and(|tail| tail.starts_with('/'))
                             || second
                                 .tree
-                                .strip_prefix(&first.tree)
+                                .0
+                                .strip_prefix(&first.tree.0)
                                 .is_some_and(|tail| tail.starts_with('/'))
                         {
                             return Err(Error::SynchronizationOverlappingTrees {
-                                user: user.user_name.clone(),
+                                user: user.user_name.0.clone(),
                                 node: node.clone(),
-                                first: first.tree.clone(),
-                                second: second.tree.clone(),
+                                first: first.tree.0.clone(),
+                                second: second.tree.0.clone(),
                             });
                         }
                     }
@@ -137,13 +139,14 @@ mod tests {
     use super::{Error, SynchronizationSshAuthorizing};
     use crate::projection::user::{UserProjection, Viewpoint};
     use crate::{
-        Keyboard, Magnitude, Style, Synchronization, UserDefinition, UserPubKey, UserRole,
+        Keyboard, Keygrip, Magnitude, Master, NodeName, Replica, SshPubKey, Style, Synchronization,
+        Tree, UserDefinition, UserName, UserPubKey, UserRole,
     };
 
     #[test]
     fn replica_authorization_checks_the_projected_account_and_exact_master_key() {
         let definition = UserDefinition {
-            user_name: "example".to_owned(),
+            user_name: UserName("example".to_owned()),
             user_role: UserRole::Code,
             magnitude: Magnitude::Max,
             keyboard: Keyboard::Qwerty,
@@ -151,9 +154,9 @@ mod tests {
             github_id_option: None,
             boolean_option: None,
             user_pub_key_vector: vec![UserPubKey {
-                node_name: "master".to_owned(),
-                ssh_pub_key: "AAAA-master".to_owned(),
-                keygrip: "master-keygrip".to_owned(),
+                node_name: NodeName("master".to_owned()),
+                ssh_pub_key: SshPubKey("AAAA-master".to_owned()),
+                keygrip: Keygrip("master-keygrip".to_owned()),
                 user_capability_vector: vec![],
             }],
             editor_option: None,
@@ -179,9 +182,9 @@ mod tests {
             },
         );
         let synchronization = Synchronization {
-            master: "master".to_owned(),
-            replica: "replica".to_owned(),
-            tree: "Code".to_owned(),
+            master: Master(NodeName("master".to_owned())),
+            replica: Replica(NodeName("replica".to_owned())),
+            tree: Tree("Code".to_owned()),
         };
         let master_accounts = [master.clone()];
         assert!(!replica.has_public_key);

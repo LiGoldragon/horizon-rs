@@ -1,3 +1,58 @@
+# 0.24.0 — onto Ethos Zero 36.0.0, Datom Codec 0.40.0 and Protos 0.37.0
+
+Breaking, in the Rust API and in the archived layout of `HorizonDefinition`.
+The build pins ethos-zero 36.0.0 (`e6081fcc`), datom-codec 0.40.0 (`740e59ca`)
+and protos 0.37.0 (`e1d7e966`), one of each in `Cargo.lock`, and build-base
+`a019d3d7`. `lib/ethos/horizon.ethos` writes `⟦T⟧` for every vector, and
+`lib/src/generated/horizon.rs` is regenerated from it by the 36.0.0 CLI; the
+two frozen writers keep their own types and take only the derive's new name,
+`datom_codec::Compositional`, on their 129 derive lines (they have no
+generator, so that edit is by hand).
+
+What changes in the schema, by Code Lojix's choices:
+
+- `MotherBoard` and the `Hardware` position that held it are gone:
+  `Hardware.{ Integer Option<ModelName> Option<Integer> Option<Integer>
+  Option<Location> }`. Every Hardware text drops its third element
+  (`{ 4 Some.rock64 None None None }`); `HardwareView.motherboard` stays in
+  the projection and is always `null`, so the projected JSON is unchanged.
+- `DomainProvider.( Cloudflare )`, `SiteRenderer.( MarkdownStatic )` and
+  `PersonaCapability.( GitoliteServer )` are open enums. Their text is as it
+  was (`Cloudflare`, `MarkdownStatic`, `PersonaDevelopment.[ GitoliteServer ]`),
+  and they now also read any uncapitalized camel word; a capitalized word that
+  is not a fixed variant is refused. Each Rust enum gains an `Added` arm.
+  Projection names are borrowed from the value, so `Named::name` returns
+  `&str`; a minted word projects as itself. CriomOS reads the same strings.
+- `CompositionCommand.( Compose.CompositionRequest )` is an open enum that
+  carries the request; `Compose.{ configuration cluster }` reads and prints
+  as before. A minted word of a carried open enum has no text form yet
+  (`CarriedMintHasNoForm`), so `weaving` and `weaving.{ /a /b }` are refused
+  when read; `horizon-compose` still refuses the `Added` arm, exit 2, before it
+  reads any file.
+- Every scalar head (`NodeName.String`, `Percent.Integer`, `Master.NodeName`,
+  and the vector heads `Capabilities`, `Users`, `Domains` and the like) is now
+  a tuple newtype, not an alias: `NodeName("zeus".into())`, `.0` to read it,
+  `Capabilities(vec![..])`. The text is unchanged.
+
+The archived layout of `HorizonDefinition` changes (the removed position and
+the three open enums), which makes this a Lojix Matrix format change. Lojix
+takes it in its own version, after h19y, with a frozen writer for the 0.23.2
+layout (`writer_021`) and an upgrade that reads the old rows; horizon-rs
+itself carries no upgrade for it. signal-lojix and meta-signal-lojix pin this
+release, and Lojix moves with them.
+
+Do not read a row archived by an older Horizon with the new layout. Horizon's
+own two frozen artifact readers (writers 019 and 020) still read their six
+positions and convert, dropping the motherboard and keeping its peers in order.
+
+To deploy: pin `horizon-lib` and `horizon-cli` at 0.24.0, build with the three
+pins above, write `⟦T⟧` for vectors and `Compositional` in your own contracts,
+construct heads with their newtype, and match the `Added` arm of the four open
+enums. Before the new composer reads them, rewrite every authored Hardware in
+the catalogue **and** the cluster definition, dropping its third position even
+where it is `None`: `{ 4 Some.rock64 None None None None }` becomes
+`{ 4 Some.rock64 None None None }`.
+
 # 0.23.2 — reject duplicate media-center startup policies
 
 A node may declare at most one `MediaCenter` capability. Composition rejects

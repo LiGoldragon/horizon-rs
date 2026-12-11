@@ -23,7 +23,7 @@ impl NodeCatalogue for [NodeDefinition] {
     fn catalogue(&self, duplicate: fn(String) -> Error) -> Result<NodeDefinitions, Error> {
         let mut nodes = NodeDefinitions::new();
         for definition in self {
-            let name = definition.node_name.clone();
+            let name = definition.node_name.0.clone();
             if nodes.insert(name.clone(), definition.clone()).is_some() {
                 return Err(duplicate(name));
             }
@@ -86,8 +86,8 @@ impl NodeGraph for NodeDefinitions {
                 VirtualMachineHost::Cluster(cluster) => cluster,
             },
         };
-        let mut hosts = vec![cluster.node_name.clone()];
-        hosts.extend(cluster.node_name_vector.iter().cloned());
+        let mut hosts = vec![cluster.node_name.0.clone()];
+        hosts.extend(cluster.node_name_vector.iter().map(|host| host.0.clone()));
         let mut host_architecture = None;
         for host in hosts {
             let Some(host_definition) = self.get(&host) else {
@@ -141,6 +141,7 @@ impl NodeGraph for NodeDefinitions {
     fn validate_tailnet_controller(&self) -> Result<(), Error> {
         let mut controllers = self.iter().filter(|(_, node)| {
             node.capabilities
+                .0
                 .iter()
                 .any(|capability| matches!(capability, NodeCapability::TailnetController(_)))
         });
@@ -158,20 +159,21 @@ impl NodeGraph for NodeDefinitions {
 
     fn validate_battery_power_policies(&self) -> Result<(), Error> {
         for (name, node) in self {
-            let mut policies = node
-                .capabilities
-                .iter()
-                .filter_map(|capability| match capability {
-                    NodeCapability::BatteryPowerPolicy(policy) => Some(policy),
-                    _ => None,
-                });
+            let mut policies =
+                node.capabilities
+                    .0
+                    .iter()
+                    .filter_map(|capability| match capability {
+                        NodeCapability::BatteryPowerPolicy(policy) => Some(policy),
+                        _ => None,
+                    });
             if let Some(policy) = policies.next()
                 && (policies.next().is_some()
-                    || !(0..=100).contains(&policy.low)
-                    || !(0..=100).contains(&policy.critical)
-                    || !(0..=100).contains(&policy.action)
-                    || policy.low <= policy.critical
-                    || policy.critical <= policy.action)
+                    || !(0..=100).contains(&policy.low.0.0)
+                    || !(0..=100).contains(&policy.critical.0.0)
+                    || !(0..=100).contains(&policy.action.0.0)
+                    || policy.low.0.0 <= policy.critical.0.0
+                    || policy.critical.0.0 <= policy.action.0.0)
             {
                 return Err(Error::InvalidBatteryPowerPolicy { node: name.clone() });
             }
@@ -181,17 +183,18 @@ impl NodeGraph for NodeDefinitions {
 
     fn validate_headroom(&self) -> Result<(), Error> {
         for (name, node) in self {
-            let mut policies = node
-                .capabilities
-                .iter()
-                .filter_map(|capability| match capability {
-                    NodeCapability::Headroom(policy) => Some(policy),
-                    _ => None,
-                });
+            let mut policies =
+                node.capabilities
+                    .0
+                    .iter()
+                    .filter_map(|capability| match capability {
+                        NodeCapability::Headroom(policy) => Some(policy),
+                        _ => None,
+                    });
             if let Some(policy) = policies.next()
                 && (policies.next().is_some()
-                    || policy.low_watermark <= 0
-                    || policy.low_watermark >= policy.high_watermark)
+                    || policy.low_watermark.0.0 <= 0
+                    || policy.low_watermark.0.0 >= policy.high_watermark.0.0)
             {
                 return Err(Error::InvalidHeadroom { node: name.clone() });
             }
@@ -201,18 +204,19 @@ impl NodeGraph for NodeDefinitions {
 
     fn validate_memory_ceiling(&self) -> Result<(), Error> {
         for (name, node) in self {
-            let mut ceilings = node
-                .capabilities
-                .iter()
-                .filter_map(|capability| match capability {
-                    NodeCapability::MemoryCeiling(ceiling) => Some(ceiling),
-                    _ => None,
-                });
+            let mut ceilings =
+                node.capabilities
+                    .0
+                    .iter()
+                    .filter_map(|capability| match capability {
+                        NodeCapability::MemoryCeiling(ceiling) => Some(ceiling),
+                        _ => None,
+                    });
             if let Some(ceiling) = ceilings.next()
                 && (ceilings.next().is_some()
-                    || !(1..=99).contains(&ceiling.user_share)
-                    || !(1..=99).contains(&ceiling.system_share)
-                    || ceiling.user_share + ceiling.system_share >= 100)
+                    || !(1..=99).contains(&ceiling.user_share.0.0)
+                    || !(1..=99).contains(&ceiling.system_share.0.0)
+                    || ceiling.user_share.0.0 + ceiling.system_share.0.0 >= 100)
             {
                 return Err(Error::InvalidMemoryCeiling { node: name.clone() });
             }
@@ -224,6 +228,7 @@ impl NodeGraph for NodeDefinitions {
         for (name, node) in self {
             let mut cares = node
                 .capabilities
+                .0
                 .iter()
                 .filter_map(|capability| match capability {
                     NodeCapability::BatteryCare(care) => Some(care),
@@ -231,10 +236,10 @@ impl NodeGraph for NodeDefinitions {
                 });
             if let Some(care) = cares.next()
                 && (cares.next().is_some()
-                    || care.resume <= 0
-                    || care.resume >= care.limit
-                    || care.limit > 100
-                    || care.full_every < 1)
+                    || care.resume.0.0 <= 0
+                    || care.resume.0.0 >= care.limit.0.0
+                    || care.limit.0.0 > 100
+                    || care.full_every.0.0 < 1)
             {
                 return Err(Error::InvalidBatteryCare { node: name.clone() });
             }
@@ -246,6 +251,7 @@ impl NodeGraph for NodeDefinitions {
         for (name, node) in self {
             let mut centers = node
                 .capabilities
+                .0
                 .iter()
                 .filter(|capability| matches!(capability, NodeCapability::MediaCenter(_)));
             if centers.next().is_some() && centers.next().is_some() {
@@ -259,15 +265,17 @@ impl NodeGraph for NodeDefinitions {
         for (name, node) in self {
             let is_router = node
                 .capabilities
+                .0
                 .iter()
                 .any(|capability| matches!(capability, NodeCapability::Router(_)));
-            let mut policies = node
-                .capabilities
-                .iter()
-                .filter_map(|capability| match capability {
-                    NodeCapability::RouterUsbParentPowerOn(policy) => Some(policy),
-                    _ => None,
-                });
+            let mut policies =
+                node.capabilities
+                    .0
+                    .iter()
+                    .filter_map(|capability| match capability {
+                        NodeCapability::RouterUsbParentPowerOn(policy) => Some(policy),
+                        _ => None,
+                    });
             let Some(policy) = policies.next() else {
                 continue;
             };
@@ -275,12 +283,12 @@ impl NodeGraph for NodeDefinitions {
                 && policies.next().is_none()
                 && !policy.is_empty()
                 && policy.iter().all(|identity| {
-                    Self::valid_pci_controller_address(&identity.pci_controller_address)
+                    Self::valid_pci_controller_address(&identity.pci_controller_address.0)
                         && (1..=255).contains(&identity.integer)
-                        && Self::valid_lower_hex_word(&identity.usb_vendor_id)
-                        && Self::valid_lower_hex_word(&identity.usb_product_id)
-                        && Self::valid_lower_hex_word(&identity.usb_device_revision)
-                        && Self::valid_usb_serial_number(&identity.usb_serial_number)
+                        && Self::valid_lower_hex_word(&identity.usb_vendor_id.0)
+                        && Self::valid_lower_hex_word(&identity.usb_product_id.0)
+                        && Self::valid_lower_hex_word(&identity.usb_device_revision.0)
+                        && Self::valid_usb_serial_number(&identity.usb_serial_number.0)
                 });
             if !valid {
                 return Err(Error::InvalidRouterUsbParentPowerOn { node: name.clone() });
@@ -293,6 +301,7 @@ impl NodeGraph for NodeDefinitions {
         for (name, node) in self {
             let mut interfaces =
                 node.capabilities
+                    .0
                     .iter()
                     .filter_map(|capability| match capability {
                         NodeCapability::PreferredWiredInternet(interface) => Some(interface),
@@ -301,7 +310,7 @@ impl NodeGraph for NodeDefinitions {
             let Some(interface) = interfaces.next() else {
                 continue;
             };
-            if interfaces.next().is_some() || !Self::valid_linux_interface_name(interface) {
+            if interfaces.next().is_some() || !Self::valid_linux_interface_name(&interface.0) {
                 return Err(Error::InvalidPreferredWiredInternet { node: name.clone() });
             }
         }
@@ -367,9 +376,13 @@ impl MachineProjection for MachineDefinition {
             MachineDefinition::VirtualMachine(data) => {
                 let (host, additional_hosts, user) = match &data.virtual_machine_host {
                     VirtualMachineHost::Cluster(cluster) => (
-                        Some(cluster.node_name.clone()),
-                        cluster.node_name_vector.clone(),
-                        cluster.user_name_option.clone(),
+                        Some(cluster.node_name.0.clone()),
+                        cluster
+                            .node_name_vector
+                            .iter()
+                            .map(|host| host.0.clone())
+                            .collect(),
+                        cluster.user_name_option.as_ref().map(|user| user.0.clone()),
                     ),
                     VirtualMachineHost::External(external) => {
                         (Some(external.string.clone()), Vec::new(), None)
@@ -413,7 +426,7 @@ impl NodeProjection for NodeDefinition {
                         .swap_device_vector
                         .iter()
                         .map(|swap| SwapDeviceView {
-                            device: swap.device_path.clone(),
+                            device: swap.device_path.0.clone(),
                             size_mebibytes: swap.integer_option,
                         })
                         .collect(),
@@ -423,8 +436,12 @@ impl NodeProjection for NodeDefinition {
         let installation_disks = installation
             .as_ref()
             .map_or_else(Vec::new, |value| value.disks.clone());
-        let capabilities: Vec<Capability> =
-            self.capabilities.iter().map(Projection::project).collect();
+        let capabilities: Vec<Capability> = self
+            .capabilities
+            .0
+            .iter()
+            .map(Projection::project)
+            .collect();
         let headroom = capabilities.iter().find_map(|capability| match capability {
             Capability::Headroom(policy) => Some(policy.clone()),
             _ => None,
@@ -439,7 +456,7 @@ impl NodeProjection for NodeDefinition {
         });
         let size = self.first_magnitude.name();
         Ok(Node {
-            name: self.node_name.clone(),
+            name: self.node_name.0.clone(),
             is_live: installation.is_none(),
             is_installation: installation.is_some(),
             variant,
@@ -455,13 +472,15 @@ impl NodeProjection for NodeDefinition {
                 .compressed_swap_option
                 .as_ref()
                 .map(|value| value.integer),
-            battery_power_policy: self.capabilities.iter().find_map(
+            battery_power_policy: self.capabilities.0.iter().find_map(
                 |capability| match capability {
                     NodeCapability::BatteryPowerPolicy(policy) => Some(policy.project()),
                     _ => None,
                 },
             ),
-            machine: self.machine_definition.project_in(&self.node_name, nodes)?,
+            machine: self
+                .machine_definition
+                .project_in(&self.node_name.0, nodes)?,
             network: self.node_network.project(),
             keys: self.node_keys.project(),
             capabilities,

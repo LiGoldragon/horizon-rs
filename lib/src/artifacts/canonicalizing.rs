@@ -3,18 +3,15 @@
 use super::{writer_019, writer_020};
 use crate::generated::horizon as canonical;
 
-pub(super) trait Canonicalizing {
-    type Canonical;
-
-    fn canonicalize(self) -> Self::Canonical;
+/// A frozen value read as the canonical value of type `Canonical`.
+pub(super) trait Canonicalizing<Canonical> {
+    fn canonicalize(self) -> Canonical;
 }
 
 macro_rules! unchanged {
     ($($kind:ty),+ $(,)?) => {$(
-        impl Canonicalizing for $kind {
-            type Canonical = Self;
-
-            fn canonicalize(self) -> Self::Canonical {
+        impl Canonicalizing<$kind> for $kind {
+            fn canonicalize(self) -> $kind {
                 self
             }
         }
@@ -23,29 +20,70 @@ macro_rules! unchanged {
 
 unchanged!(String, bool, i64, datom_codec::Decimal);
 
-impl<Value: Canonicalizing> Canonicalizing for Option<Value> {
-    type Canonical = Option<Value::Canonical>;
-
-    fn canonicalize(self) -> Self::Canonical {
+impl<Frozen: Canonicalizing<Canonical>, Canonical> Canonicalizing<Option<Canonical>>
+    for Option<Frozen>
+{
+    fn canonicalize(self) -> Option<Canonical> {
         self.map(Canonicalizing::canonicalize)
     }
 }
 
-impl<Value: Canonicalizing> Canonicalizing for Vec<Value> {
-    type Canonical = Vec<Value::Canonical>;
-
-    fn canonicalize(self) -> Self::Canonical {
+impl<Frozen: Canonicalizing<Canonical>, Canonical> Canonicalizing<Vec<Canonical>> for Vec<Frozen> {
+    fn canonicalize(self) -> Vec<Canonical> {
         self.into_iter().map(Canonicalizing::canonicalize).collect()
     }
 }
 
-macro_rules! records {
-    ($writer:ident; $($record:ident { $($field:ident),* $(,)? } $([$new:ident = $value:expr])?),+ $(,)?) => {$(
-        impl Canonicalizing for $writer::$record {
-            type Canonical = canonical::$record;
+/// The frozen writers hold a scalar head as the scalar itself; the canonical
+/// definition holds it as a newtype, and the receiving field chooses which.
+/// Each list names only the heads the frozen writers hold.
+macro_rules! scalar_newtypes {
+    ($frozen:ty; $($newtype:ident),+ $(,)?) => {$(
+        impl Canonicalizing<canonical::$newtype> for $frozen {
+            fn canonicalize(self) -> canonical::$newtype {
+                canonical::$newtype(self.canonicalize())
+            }
+        }
+    )+};
+}
 
-            fn canonicalize(self) -> Self::Canonical {
-                let $writer::$record { $($field),* } = self;
+scalar_newtypes!(String;
+    NodeName, ClusterName, UserName, DomainName, ModelName, Location, Interface,
+    WirelessNetworkName, CountryCode, Ipv4Cidr, PciControllerAddress, UsbVendorId,
+    UsbProductId, UsbDeviceRevision, UsbSerialNumber, SecretName, CertificateAuthority,
+    GithubId, Keygrip, DevicePath, MountPath, SshPubKey, NixPubKey, WireguardPubKey,
+    YggPubKey, YggAddress, YggSubnet, LinkLocalIp, NodeIp, TapSubnet, SiteSource,
+    ServedDomain, Tree, Master, Replica,
+);
+scalar_newtypes!(i64; Percent, Low, Critical, Action);
+
+/// A frozen vector read as the canonical newtype over the canonical vector.
+macro_rules! vector_newtypes {
+    ($($newtype:ident($element:ident)),+ $(,)?) => {$(
+        impl<Frozen: Canonicalizing<canonical::$element>> Canonicalizing<canonical::$newtype>
+            for Vec<Frozen>
+        {
+            fn canonicalize(self) -> canonical::$newtype {
+                canonical::$newtype(self.canonicalize())
+            }
+        }
+    )+};
+}
+
+vector_newtypes!(
+    Capabilities(NodeCapability),
+    GenericNodeNames(NodeName),
+    GenericNodes(NodeDefinition),
+    ClusterNodes(NodeDefinition),
+    Users(UserDefinition),
+    Domains(DomainDefinition),
+);
+
+macro_rules! records {
+    ($writer:ident; $($record:ident { $($field:ident),* $(,)? } $(without $removed:ident)? $([$new:ident = $value:expr])?),+ $(,)?) => {$(
+        impl Canonicalizing<canonical::$record> for $writer::$record {
+            fn canonicalize(self) -> canonical::$record {
+                let $writer::$record { $($field,)* $($removed: _,)? } = self;
                 canonical::$record {
                     $($field: $field.canonicalize(),)*
                     $($new: $value,)?
@@ -57,10 +95,8 @@ macro_rules! records {
 
 macro_rules! variants {
     ($writer:ident; $($kind:ident { $($case:ident $(($payload:ident))?),+ $(,)? }),+ $(,)?) => {$(
-        impl Canonicalizing for $writer::$kind {
-            type Canonical = canonical::$kind;
-
-            fn canonicalize(self) -> Self::Canonical {
+        impl Canonicalizing<canonical::$kind> for $writer::$kind {
+            fn canonicalize(self) -> canonical::$kind {
                 match self {
                     $($writer::$kind::$case $(($payload))? =>
                         canonical::$kind::$case $(($payload.canonicalize()))?,)+
@@ -97,9 +133,9 @@ macro_rules! common_definition {
             Cluster_Data { node_name, node_name_vector, user_name_option, architecture_option },
             External_Data { string, architecture },
             Hardware {
-                integer, model_name_option, mother_board_option, first_integer_option,
-                second_integer_option, location_option,
-            },
+                integer, model_name_option, first_integer_option, second_integer_option,
+                location_option,
+            } without mother_board_option,
             NodeEnvironment { keyboard, compressed_swap_option },
             CompressedSwap { integer },
             NodeNetwork { link_local_ip_vector, node_ip_option, wireguard_pub_key_option, wireguard_proxy_vector, router_interfaces_option },
@@ -178,20 +214,9 @@ records!(writer_019;
 );
 variants!(writer_019; CriticalPowerAction { HybridSleep, Hibernate, PowerOff, Suspend, Ignore });
 
-impl Canonicalizing for writer_019::MotherBoard {
-    type Canonical = canonical::MotherBoard;
-
-    fn canonicalize(self) -> Self::Canonical {
-        match self {
-            Self::Ondyfaind => canonical::MotherBoard::Undefined,
-        }
-    }
-}
-
 records!(writer_020;
     UserDefinition {
         user_name, user_role, magnitude, keyboard, style, github_id_option, boolean_option,
         user_pub_key_vector, editor_option, text_size_option,
     } [synchronization_vector = Vec::new()],
 );
-variants!(writer_020; MotherBoard { Undefined });
