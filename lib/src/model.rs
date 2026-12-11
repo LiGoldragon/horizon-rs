@@ -236,8 +236,10 @@ pub struct BehavesAs {
     pub media_center: bool,
 }
 
-/// What a user has enabled on the viewpoint node, one boolean per user
-/// capability; all false when the user has no entry for that node.
+/// What a user has enabled on the viewpoint node, one boolean for each of
+/// the four capabilities read this way; all false when the user has no entry
+/// for that node. FlowHeartbeat has no boolean: it is read by name from the
+/// user's `capabilities`.
 #[derive(
     rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, Default, PartialEq, Serialize,
 )]

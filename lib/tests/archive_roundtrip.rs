@@ -137,6 +137,19 @@ fn nexus_development_round_trips_through_the_rkyv_archive() {
 }
 
 #[test]
+fn flow_heartbeat_round_trips_through_the_rkyv_archive() {
+    let key = UserPubKey {
+        node_name: NodeName("zeus".to_owned()),
+        ssh_pub_key: SshPubKey("AAAAuser".to_owned()),
+        keygrip: Keygrip("keygrip".to_owned()),
+        user_capability_vector: vec![UserCapability::FlowHeartbeat],
+    };
+    let bytes = rkyv::to_bytes::<rkyv::rancor::Error>(&key).expect("archive");
+    let restored = rkyv::from_bytes::<UserPubKey, rkyv::rancor::Error>(&bytes).expect("read back");
+    assert_eq!(restored, key);
+}
+
+#[test]
 fn the_uninstalled_hardware_previews_are_distinct_refusals_before_any_read() {
     use horizon_lib::artifacts::*;
     let bytes = b"not an archive to try reading under the new family";

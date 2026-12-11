@@ -146,6 +146,7 @@ impl Named for UserCapability {
             UserCapability::CodexCandidate => "CodexCandidate",
             UserCapability::StableCodex => "StableCodex",
             UserCapability::NexusDevelopment => "NexusDevelopment",
+            UserCapability::FlowHeartbeat => "FlowHeartbeat",
         }
     }
 }

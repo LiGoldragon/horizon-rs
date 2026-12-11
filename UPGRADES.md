@@ -1,3 +1,14 @@
+# 0.27.2 — FlowHeartbeat, a user capability
+
+`UserCapability` gains `FlowHeartbeat`, last, so the archived values of the
+four earlier capabilities are unchanged. A user's key entry for a node grants
+it, as in `[ AgentStack FlowHeartbeat ]`, and the heartbeat then runs for that
+user on that node. The projection lists it by name in the user's
+`capabilities`. `hasEnabled` gains no boolean for it, so a definition that
+does not name it projects exactly as under 0.27.1. A 0.27.1 reader cannot
+read a definition or archive that names it. Nothing in the hardware catalogue
+changed (j24k, 7wjg).
+
 # 0.27.1 — the catalogue identifies three known silicon vendors
 
 Processor family names the CPU vendor, or the SoC vendor on a board.

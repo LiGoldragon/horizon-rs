@@ -2213,6 +2213,43 @@ fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
     );
 }
 
+/// FlowHeartbeat reaches Nix by name only: it is listed in the user's
+/// `capabilities` for the node it is granted on, and `hasEnabled` keeps its
+/// four booleans, so a user without it projects exactly as before.
+#[test]
+fn flow_heartbeat_reaches_nix_by_name_and_adds_no_boolean() {
+    let mut definition = definition(Vec::new(), vec![installation(), local_vm()]);
+    definition.cluster_definition.users.0[0].user_pub_key_vector = vec![UserPubKey {
+        node_name: text("zeus"),
+        ssh_pub_key: text("AAAAuser"),
+        keygrip: text("keygrip"),
+        user_capability_vector: vec![UserCapability::AgentStack, UserCapability::FlowHeartbeat],
+    }];
+    let encoded = encode(&definition);
+    assert!(
+        encoded.contains("[ AgentStack FlowHeartbeat ]"),
+        "{encoded}"
+    );
+    let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("FlowHeartbeat decodes");
+    assert_eq!(decoded, definition);
+
+    let zeus = serde_json::to_value(&decoded.project("zeus").expect("zeus").users[0])
+        .expect("user serializes");
+    assert_eq!(
+        zeus["capabilities"],
+        serde_json::json!(["AgentStack", "FlowHeartbeat"])
+    );
+    assert_eq!(
+        zeus["hasEnabled"],
+        serde_json::json!({
+            "agentStack": true,
+            "codexCandidate": false,
+            "stableCodex": false,
+            "nexusDevelopment": false
+        })
+    );
+}
+
 #[test]
 fn compose_command_reads_and_prints_with_its_head() {
     let request = "Compose.{ /etc/horizon/configuration.datom /etc/horizon/cluster-definition.datom /etc/horizon/library.datom }";
