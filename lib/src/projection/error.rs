@@ -43,6 +43,8 @@ pub enum Error {
         "node {node:?} may declare one BatteryCare with 0 < Resume < Limit <= 100 and FullEvery >= 1"
     )]
     InvalidBatteryCare { node: String },
+    #[error("node {node:?} may declare at most one MediaCenter startup policy")]
+    DuplicateMediaCenter { node: String },
     #[cfg(feature = "datom")]
     #[error("datom: {0:?}")]
     Datom(datom_codec::Error),

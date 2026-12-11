@@ -75,6 +75,7 @@ impl Projecting for HorizonDefinition {
         nodes.validate_headroom()?;
         nodes.validate_memory_ceiling()?;
         nodes.validate_battery_care()?;
+        nodes.validate_media_center()?;
         let trust = &self.cluster_definition.cluster_trust;
         nodes.retain(|name, definition| {
             !matches!(

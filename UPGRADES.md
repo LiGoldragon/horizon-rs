@@ -1,3 +1,9 @@
+# 0.23.2 — reject duplicate media-center startup policies
+
+A node may declare at most one `MediaCenter` capability. Composition rejects
+duplicate declarations, whether their startup policies agree or conflict.
+One declaration or none remains valid.
+
 # 0.23.1 — built on build-base
 
 The flake builds from build-base: every crate is its own derivation from the

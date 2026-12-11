@@ -60,6 +60,9 @@ pub(crate) trait NodeGraph {
     /// calibration period under one day.
     fn validate_battery_care(&self) -> Result<(), Error>;
 
+    /// Refuses more than one media-center startup policy on a node.
+    fn validate_media_center(&self) -> Result<(), Error>;
+
     fn validate_router_usb_parent_power_on(&self) -> Result<(), Error>;
     fn validate_preferred_wired_internet(&self) -> Result<(), Error>;
     fn valid_lower_hex_word(value: &str) -> bool;
@@ -234,6 +237,19 @@ impl NodeGraph for NodeDefinitions {
                     || care.full_every < 1)
             {
                 return Err(Error::InvalidBatteryCare { node: name.clone() });
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_media_center(&self) -> Result<(), Error> {
+        for (name, node) in self {
+            let mut centers = node
+                .capabilities
+                .iter()
+                .filter(|capability| matches!(capability, NodeCapability::MediaCenter(_)));
+            if centers.next().is_some() && centers.next().is_some() {
+                return Err(Error::DuplicateMediaCenter { node: name.clone() });
             }
         }
         Ok(())

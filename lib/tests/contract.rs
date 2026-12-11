@@ -1333,6 +1333,18 @@ fn battery_care_refuses_unordered_levels_a_level_above_full_and_duplicates() {
 #[test]
 fn media_center_projects_its_startup_by_name() {
     let mut source = definition(Vec::new(), vec![installation(), local_vm()]);
+    let absent = source.project("zeus").expect("absent media center");
+    assert!(
+        absent
+            .node
+            .capabilities
+            .iter()
+            .all(|capability| { !matches!(capability, Capability::MediaCenter(_)) })
+    );
+    assert_eq!(
+        serde_json::to_value(absent).expect("JSON")["node"]["behavesAs"]["mediaCenter"],
+        false
+    );
     source.cluster_definition.cluster_nodes[0]
         .capabilities
         .push(NodeCapability::MediaCenter(MediaCenter {
@@ -1351,6 +1363,37 @@ fn media_center_projects_its_startup_by_name() {
             .contains(&serde_json::json!({"kind": "mediaCenter", "startup": "ByHand"}))
     );
     assert_eq!(projected["node"]["behavesAs"]["mediaCenter"], true);
+}
+
+#[test]
+fn media_center_refuses_opposite_and_identical_duplicate_startup_policies() {
+    let node = minimal_live();
+    let name = node.node_name.clone();
+    for (first, second) in [
+        (MediaCenterStartup::AtBoot, MediaCenterStartup::ByHand),
+        (MediaCenterStartup::ByHand, MediaCenterStartup::ByHand),
+    ] {
+        let mut node = node.clone();
+        node.capabilities.extend([
+            NodeCapability::MediaCenter(MediaCenter {
+                media_center_startup: first,
+            }),
+            NodeCapability::MediaCenter(MediaCenter {
+                media_center_startup: second,
+            }),
+        ]);
+        let source = definition(vec![], vec![node]);
+        assert!(matches!(
+            source.horizon_configuration.compose(source.cluster_definition),
+            Err(Error::DuplicateMediaCenter { node }) if node == name
+        ));
+    }
+    let mut node = node;
+    node.capabilities
+        .push(NodeCapability::MediaCenter(MediaCenter {
+            media_center_startup: MediaCenterStartup::AtBoot,
+        }));
+    assert!(definition(vec![], vec![node]).project(&name).is_ok());
 }
 
 #[test]
