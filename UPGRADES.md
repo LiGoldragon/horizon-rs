@@ -1,3 +1,11 @@
+# 0.24.1 — bare NodeCapability variants
+
+The five NodeCapability variants named for their payload types now write
+those names bare in Ethos: BatteryPowerPolicy, Headroom, MemoryCeiling,
+BatteryCare, and MediaCenter. The compiler stays on Ethos Zero 36.0.0.
+Generated Rust, Datom text, projected JSON, and archived layout are unchanged;
+consumers do not need to migrate data.
+
 # 0.24.0 — onto Ethos Zero 36.0.0, Datom Codec 0.40.0 and Protos 0.37.0
 
 Breaking, in the Rust API and in the archived layout of `HorizonDefinition`.
