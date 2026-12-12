@@ -63,7 +63,7 @@ impl Projection for MediaCenter {
 
     fn project(&self) -> MediaCenterView {
         MediaCenterView {
-            startup: self.media_center_startup.name().to_owned(),
+            startup: self.name().to_owned(),
         }
     }
 }

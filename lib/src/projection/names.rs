@@ -233,11 +233,11 @@ impl MagnitudeName for str {
     }
 }
 
-impl Named for MediaCenterStartup {
+impl Named for MediaCenter {
     fn name(&self) -> &'static str {
         match self {
-            Self::AtBoot => "AtBoot",
-            Self::ByHand => "ByHand",
+            Self::Resident => "Resident",
+            Self::Auxiliary => "Auxiliary",
         }
     }
 }

@@ -1,3 +1,11 @@
+# 0.23.3 — resident and auxiliary media centers
+
+This is a release of the 0.23 line. The MediaCenter capability now carries
+the MediaCenter enum directly. Write `MediaCenter.Resident` or
+`MediaCenter.Auxiliary`, not `MediaCenter.{ AtBoot }` or
+`MediaCenter.{ ByHand }`. The projection keeps the `startup` field and
+names the new alternatives. All other authored positions are unchanged.
+
 # 0.23.2 — reject duplicate media-center startup policies
 
 A node may declare at most one `MediaCenter` capability. Composition rejects

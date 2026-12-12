@@ -106,9 +106,7 @@ fn memory_ceiling_battery_care_and_media_center_append_to_the_archived_capabilit
             limit: 80,
             full_every: 30,
         }),
-        NodeCapability::MediaCenter(MediaCenter {
-            media_center_startup: MediaCenterStartup::ByHand,
-        }),
+        NodeCapability::MediaCenter(MediaCenter::Auxiliary),
     ] {
         let bytes = rkyv::to_bytes::<rkyv::rancor::Error>(&capability).expect("archive");
         let restored =

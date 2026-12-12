@@ -145,8 +145,7 @@ Signal
   ; than FullEvery
   BatteryCare.{ Resume.Percent Limit.Percent FullEvery.Days }
   ; a media center: whether it starts at boot or by hand
-  MediaCenterStartup.[ AtBoot ByHand ]
-  MediaCenter.{ MediaCenterStartup }
+  MediaCenter.[ Resident Auxiliary ]
   RouterUsbParentPowerIdentity.{ PciControllerAddress Integer UsbVendorId UsbProductId UsbDeviceRevision UsbSerialNumber }
   NodeCapability.[ BatteryPowerPolicy.BatteryPowerPolicy Graphical.NoSettings Center.NoSettings LargeAi.NoSettings Router.NoSettings Edge.NoSettings NextGeneration.NoSettings LowPower.NoSettings TestVm.NoSettings VmTesting.{ Boolean String Option<String> } CloudNode.NoSettings Printing.NoSettings HardwareVideo.NoSettings Nordvpn.NoSettings WifiCertificate.NoSettings TailnetClient.SecretReference TailnetController.{ Option<CertificateAuthority> TlsCertificateReference TlsKeyReference } NixBuilder.Option<Integer> NixCache.NoSettings OpenCodeTesting.UserName PersonaDevelopment.Vector<PersonaCapability> VmHost.{ TapSubnet KvmAvailability Option<Integer> } WebHost.Vector<HostedSite> UsbDownlink.{ Ipv4Cidr } GitServer.NoSettings RouterUsbParentPowerOn.Vector<RouterUsbParentPowerIdentity> PreferredWiredInternet.Interface Headroom.Headroom MemoryCeiling.MemoryCeiling BatteryCare.BatteryCare MediaCenter.MediaCenter ]
   Capabilities.Vector<NodeCapability>

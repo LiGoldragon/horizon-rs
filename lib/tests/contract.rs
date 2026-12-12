@@ -1347,11 +1347,9 @@ fn media_center_projects_its_startup_by_name() {
     );
     source.cluster_definition.cluster_nodes[0]
         .capabilities
-        .push(NodeCapability::MediaCenter(MediaCenter {
-            media_center_startup: MediaCenterStartup::ByHand,
-        }));
+        .push(NodeCapability::MediaCenter(MediaCenter::Auxiliary));
     let encoded = encode(&source);
-    assert!(encoded.contains("MediaCenter.{ ByHand }"), "{encoded}");
+    assert!(encoded.contains("MediaCenter.Auxiliary"), "{encoded}");
     let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("authored Datom");
     assert_eq!(decoded, source);
     let projected = serde_json::to_value(decoded.project("zeus").expect("zeus projects"))
@@ -1360,7 +1358,7 @@ fn media_center_projects_its_startup_by_name() {
         projected["node"]["capabilities"]
             .as_array()
             .expect("capabilities")
-            .contains(&serde_json::json!({"kind": "mediaCenter", "startup": "ByHand"}))
+            .contains(&serde_json::json!({"kind": "mediaCenter", "startup": "Auxiliary"}))
     );
     assert_eq!(projected["node"]["behavesAs"]["mediaCenter"], true);
 }
@@ -1370,17 +1368,13 @@ fn media_center_refuses_opposite_and_identical_duplicate_startup_policies() {
     let node = minimal_live();
     let name = node.node_name.clone();
     for (first, second) in [
-        (MediaCenterStartup::AtBoot, MediaCenterStartup::ByHand),
-        (MediaCenterStartup::ByHand, MediaCenterStartup::ByHand),
+        (MediaCenter::Resident, MediaCenter::Auxiliary),
+        (MediaCenter::Auxiliary, MediaCenter::Auxiliary),
     ] {
         let mut node = node.clone();
         node.capabilities.extend([
-            NodeCapability::MediaCenter(MediaCenter {
-                media_center_startup: first,
-            }),
-            NodeCapability::MediaCenter(MediaCenter {
-                media_center_startup: second,
-            }),
+            NodeCapability::MediaCenter(first),
+            NodeCapability::MediaCenter(second),
         ]);
         let source = definition(vec![], vec![node]);
         assert!(matches!(
@@ -1390,9 +1384,7 @@ fn media_center_refuses_opposite_and_identical_duplicate_startup_policies() {
     }
     let mut node = node;
     node.capabilities
-        .push(NodeCapability::MediaCenter(MediaCenter {
-            media_center_startup: MediaCenterStartup::AtBoot,
-        }));
+        .push(NodeCapability::MediaCenter(MediaCenter::Resident));
     assert!(definition(vec![], vec![node]).project(&name).is_ok());
 }
 
