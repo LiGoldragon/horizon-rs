@@ -1,3 +1,9 @@
+# 0.28.0 — retire the obsolete hardware fix
+
+The archived HardwareFix layout changes. Consumers of embedded 0.27.2
+Horizon rows must use the exact prior reader and a versioned migration;
+reopening an old archive with the new types is not an upgrade.
+
 # 0.27.2 — FlowHeartbeat, a user capability
 
 `UserCapability` gains `FlowHeartbeat`, last, so the archived values of the
@@ -67,7 +73,7 @@ The MS2130 kernel patch remains on its existing CriomOS gate pending evidence.
 
 The following top-level node fields apply equally to each entry of `exNodes`:
 
-- `needsIntelMicrocode`, `usesIntelTools`, `needsAcpiCall`, `usesThinkpadFanControl`, `needsThinkpadThermalGuard`, `needsIntelThrottlingFix`
+- `needsIntelMicrocode`, `usesIntelTools`, `needsAcpiCall`, `usesThinkpadFanControl`, `needsThinkpadThermalGuard`
 - `needsSofFirmware`, `needsLinuxFirmware`, `needsRaspberryPiWirelessFirmware`
 - `loadsNvme`, `loadsMt7925e`, `loadsThunderbolt`, `loadsSdMod`, `loadsI915`, `loadsUsbStorage`, `loadsRtsxPciSdmmc`
 - `usesAmdGpuDriver`, `disablesAmdComputeWaveSaveRestore`, `needsAmdGpuRecovery`, `needsAmdPanelWorkaround`

@@ -808,7 +808,7 @@ fn shipped_hardware_rules_match_each_effect_of_the_previous_metal_policy() {
             vec![
                 intel,
                 recent,
-                "loadsSdMod needsIntelThrottlingFix disablesAuxMultiplexing disablesEcWakeup disablesXhciPciWake needsMhiBlacklisted needsIpu6Blacklisted suppressesSpuriousWake",
+                "loadsSdMod disablesAuxMultiplexing disablesEcWakeup disablesXhciPciWake needsMhiBlacklisted needsIpu6Blacklisted suppressesSpuriousWake",
             ],
         ),
         (

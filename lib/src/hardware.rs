@@ -47,7 +47,6 @@ hardware_requirements! {
     NeedsAcpiCall => needs_acpi_call,
     UsesThinkpadFanControl => uses_thinkpad_fan_control,
     NeedsThinkpadThermalGuard => needs_thinkpad_thermal_guard,
-    NeedsIntelThrottlingFix => needs_intel_throttling_fix,
     NeedsSofFirmware => needs_sof_firmware,
     NeedsLinuxFirmware => needs_linux_firmware,
     NeedsRaspberryPiWirelessFirmware => needs_raspberry_pi_wireless_firmware,

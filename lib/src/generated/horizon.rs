@@ -1327,7 +1327,6 @@ pub enum HardwareFix {
     NeedsAcpiCall,
     UsesThinkpadFanControl,
     NeedsThinkpadThermalGuard,
-    NeedsIntelThrottlingFix,
     NeedsSofFirmware,
     NeedsLinuxFirmware,
     NeedsRaspberryPiWirelessFirmware,
