@@ -257,6 +257,7 @@ impl Projection for NodeCapability {
             NodeCapability::MemoryCeiling(ceiling) => Capability::MemoryCeiling(ceiling.project()),
             NodeCapability::BatteryCare(care) => Capability::BatteryCare(care.project()),
             NodeCapability::MediaCenter(center) => Capability::MediaCenter(center.project()),
+            NodeCapability::HardwareMediaOnly(_) => Capability::HardwareMediaOnly,
         }
     }
 }

@@ -69,6 +69,7 @@ impl NodeDeriving for Node {
             memory_ceiling: has(|c| matches!(c, C::MemoryCeiling(_))),
             battery_care: has(|c| matches!(c, C::BatteryCare(_))),
             media_center: has(|c| matches!(c, C::MediaCenter(_))),
+            hardware_media_only: has(|c| matches!(c, C::HardwareMediaOnly)),
         };
         self.criome_domain_name = format!("{}.{}.{}", self.name, cluster, suffix);
         self.system = match self.machine.architecture.as_str() {

@@ -107,6 +107,7 @@ fn memory_ceiling_battery_care_and_media_center_append_to_the_archived_capabilit
             full_every: 30,
         }),
         NodeCapability::MediaCenter(MediaCenter::Auxiliary),
+        NodeCapability::HardwareMediaOnly(NoSettings {}),
     ] {
         let bytes = rkyv::to_bytes::<rkyv::rancor::Error>(&capability).expect("archive");
         let restored =

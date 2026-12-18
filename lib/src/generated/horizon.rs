@@ -550,6 +550,7 @@ pub enum NodeCapability {
     MemoryCeiling(MemoryCeiling),
     BatteryCare(BatteryCare),
     MediaCenter(MediaCenter),
+    HardwareMediaOnly(NoSettings),
 }
 #[rustfmt::skip]
 pub type Capabilities = std::vec::Vec<NodeCapability>;

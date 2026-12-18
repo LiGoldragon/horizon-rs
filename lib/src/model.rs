@@ -223,6 +223,7 @@ pub struct BehavesAs {
     pub memory_ceiling: bool,
     pub battery_care: bool,
     pub media_center: bool,
+    pub hardware_media_only: bool,
 }
 
 /// What a user has enabled on the viewpoint node, one boolean per user
@@ -394,6 +395,7 @@ pub enum Capability {
     MemoryCeiling(MemoryCeilingView),
     BatteryCare(BatteryCareView),
     MediaCenter(MediaCenterView),
+    HardwareMediaOnly,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]

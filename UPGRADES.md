@@ -1,3 +1,17 @@
+# 0.23.4 — hardware media only
+
+This is a release of the 0.23 line. `NodeCapability` gains `HardwareMediaOnly`,
+appended after MediaCenter and written `HardwareMediaOnly.{}` in cluster data,
+like `Edge.{}`. It marks a node whose cameras and sound devices are its
+hardware alone: CriomOS runs no DroidCam phone camera on it and keeps its ALSA
+Loopback nodes disabled. The capability projects as
+`{ kind = "hardwareMediaOnly"; }` and `node.behavesAs.hardwareMediaOnly` is
+true when it is declared, false otherwise. The variant is appended, so the
+archived `NodeCapability` keeps its footprint and the earlier discriminants:
+updated readers read earlier authored archives, and older readers cannot read
+a definition that uses the new variant. All other authored positions are
+unchanged.
+
 # 0.23.3 — resident and auxiliary media centers
 
 This is a release of the 0.23 line. The MediaCenter capability now carries

@@ -1364,6 +1364,37 @@ fn media_center_projects_its_startup_by_name() {
 }
 
 #[test]
+fn hardware_media_only_projects_its_kind_and_behaves_as_boolean() {
+    let mut source = definition(Vec::new(), vec![installation(), local_vm()]);
+    let absent = serde_json::to_value(source.project("zeus").expect("absent hardware media only"))
+        .expect("projected JSON");
+    assert!(
+        !absent["node"]["capabilities"]
+            .as_array()
+            .expect("capabilities")
+            .contains(&serde_json::json!({"kind": "hardwareMediaOnly"}))
+    );
+    assert_eq!(absent["node"]["behavesAs"]["hardwareMediaOnly"], false);
+    source.cluster_definition.cluster_nodes[0]
+        .capabilities
+        .push(NodeCapability::HardwareMediaOnly(NoSettings {}));
+    let encoded = encode(&source);
+    assert!(encoded.contains("HardwareMediaOnly.{}"), "{encoded}");
+    let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("authored Datom");
+    assert_eq!(decoded, source);
+    let projected = serde_json::to_value(decoded.project("zeus").expect("zeus projects"))
+        .expect("projected JSON");
+    assert!(
+        projected["node"]["capabilities"]
+            .as_array()
+            .expect("capabilities")
+            .contains(&serde_json::json!({"kind": "hardwareMediaOnly"}))
+    );
+    assert_eq!(projected["node"]["behavesAs"]["hardwareMediaOnly"], true);
+    assert_eq!(projected["node"]["behavesAs"]["mediaCenter"], false);
+}
+
+#[test]
 fn media_center_refuses_opposite_and_identical_duplicate_startup_policies() {
     let node = minimal_live();
     let name = node.node_name.clone();
@@ -1407,6 +1438,7 @@ fn every_node_capability_reaches_nix_as_a_boolean_under_its_own_name() {
         "memoryCeiling",
         "batteryCare",
         "mediaCenter",
+        "hardwareMediaOnly",
     ] {
         assert_eq!(behaves_as[absent], false, "{absent}");
     }
