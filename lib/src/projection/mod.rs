@@ -4,6 +4,8 @@ mod composition;
 #[cfg(feature = "datom")]
 mod decoding;
 mod error;
+mod home;
+mod media_center;
 mod names;
 mod node;
 mod synchronization;

@@ -142,9 +142,9 @@ Signal
   ; Limit, and a charge goes to full when the last full charge is older
   ; than FullEvery
   BatteryCare.{ Resume.Percent Limit.Percent FullEvery.Days }
-  ; a media center: whether it starts at boot or by hand
-  MediaCenterStartup.[ AtBoot ByHand ]
-  MediaCenter.{ MediaCenterStartup }
+  ; a media center: Resident, the node's main function, started at boot;
+  ; Auxiliary, beside what the node does, started and stopped by hand
+  MediaCenter.[ Resident Auxiliary ]
   RouterUsbParentPowerIdentity.{ PciControllerAddress Integer UsbVendorId UsbProductId UsbDeviceRevision UsbSerialNumber }
   NodeCapability.[ BatteryPowerPolicy Graphical.NoSettings Center.NoSettings LargeAi.NoSettings Router.NoSettings Edge.NoSettings NextGeneration.NoSettings LowPower.NoSettings TestVm.NoSettings VmTesting.{ Boolean String Option<String> } CloudNode.NoSettings Printing.NoSettings HardwareVideo.NoSettings Nordvpn.NoSettings WifiCertificate.NoSettings TailnetClient.SecretReference TailnetController.{ Option<CertificateAuthority> TlsCertificateReference TlsKeyReference } NixBuilder.Option<Integer> NixCache.NoSettings OpenCodeTesting.UserName PersonaDevelopment.⟦PersonaCapability⟧ VmHost.{ TapSubnet KvmAvailability Option<Integer> } WebHost.⟦HostedSite⟧ UsbDownlink.{ Ipv4Cidr } GitServer.NoSettings RouterUsbParentPowerOn.⟦RouterUsbParentPowerIdentity⟧ PreferredWiredInternet.Interface Headroom MemoryCeiling BatteryCare MediaCenter ]
   Capabilities.⟦NodeCapability⟧
@@ -188,7 +188,13 @@ Signal
   ; domains, trust
   ClusterDefinition.{ ClusterName ClusterNodes GenericNodeNames Users Domains ClusterTrust }
   ; the generic node catalogue and the domain settings
-  HorizonConfiguration.{ GenericNodes DomainConfiguration }
+  HomeRoot.String
+  HomePath.String
+  ResidentTerminal.Integer
+  AuxiliaryTerminal.Integer
+  MediaDirectory.HomePath
+  MediaCenterConfiguration.{ UserName ResidentTerminal AuxiliaryTerminal MediaDirectory }
+  HorizonConfiguration.{ GenericNodes DomainConfiguration Option<MediaCenterConfiguration> Option<HomeRoot> }
   ; the composed definition: configuration and cluster
   HorizonDefinition.{ HorizonConfiguration ClusterDefinition }
   ; the configuration path and the cluster definition path

@@ -22,6 +22,8 @@ mod portable_tests {
                     string: "internal.invalid".into(),
                     domain_name_vector: vec![],
                 },
+                media_center_configuration_option: None,
+                home_root_option: None,
             },
             cluster_definition: ClusterDefinition {
                 cluster_name: ClusterName("fixture-cluster".into()),

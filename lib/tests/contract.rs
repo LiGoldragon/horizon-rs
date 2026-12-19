@@ -271,6 +271,8 @@ fn definition(selected: Vec<String>, local_nodes: Vec<NodeDefinition>) -> Horizo
                 string: text("criome"),
                 domain_name_vector: vec![text("goldragon.criome.net")],
             },
+            media_center_configuration_option: None,
+            home_root_option: None,
         },
         cluster_definition: ClusterDefinition {
             cluster_name: text("goldragon"),
@@ -430,7 +432,10 @@ fn frozen_datom_with_a_motherboard_preserves_the_hardware_positions() {
     source.horizon_configuration.generic_nodes.0.clear();
     source.cluster_definition.users.0.clear();
     let current = encode(&source);
+    let frozen_configuration = "{ [] { criome [ goldragon.criome.net ] } }";
+    let current_configuration = "{ [] { criome [ goldragon.criome.net ] } None None }";
     let without_motherboard = "{ 16 Some.ThinkPadT14Gen5Intel Some.12 Some.32 Some.home-lab }";
+    assert!(current.contains(current_configuration), "{current}");
     assert!(current.contains(without_motherboard), "{current}");
     for (revision, motherboard) in [
         (
@@ -445,7 +450,9 @@ fn frozen_datom_with_a_motherboard_preserves_the_hardware_positions() {
         let with_motherboard = format!(
             "{{ 16 Some.ThinkPadT14Gen5Intel Some.{motherboard} Some.12 Some.32 Some.home-lab }}"
         );
-        let frozen = current.replacen(without_motherboard, &with_motherboard, 1);
+        let frozen = current
+            .replacen(current_configuration, frozen_configuration, 1)
+            .replacen(without_motherboard, &with_motherboard, 1);
         let provenance = [ArtifactProvenance {
             writer: WriterRevision(revision),
             encoding: ArtifactEncoding::Datom,
@@ -457,6 +464,10 @@ fn frozen_datom_with_a_motherboard_preserves_the_hardware_positions() {
         }
         .convert()
         .expect("the frozen artifact converts");
+        assert_eq!(
+            converted.horizon_configuration,
+            source.horizon_configuration
+        );
         let projected = converted
             .project("zeus")
             .expect("the converted node projects");
@@ -1472,39 +1483,88 @@ fn battery_care_refuses_unordered_levels_a_level_above_full_and_duplicates() {
 }
 
 #[test]
-fn media_center_projects_its_startup_by_name() {
+fn media_center_projects_its_session_and_home_paths() {
     let mut source = definition(Vec::new(), vec![installation(), local_vm()]);
-    let absent = source.project("zeus").expect("absent media center");
-    assert!(
-        absent
-            .node
-            .capabilities
-            .iter()
-            .all(|capability| { !matches!(capability, Capability::MediaCenter(_)) })
-    );
-    assert_eq!(
-        serde_json::to_value(absent).expect("JSON")["node"]["behavesAs"]["mediaCenter"],
-        false
-    );
-    source.cluster_definition.cluster_nodes.0[0]
-        .capabilities
-        .0
-        .push(NodeCapability::MediaCenter(MediaCenter {
-            media_center_startup: MediaCenterStartup::ByHand,
-        }));
-    let encoded = encode(&source);
-    assert!(encoded.contains("MediaCenter.{ ByHand }"), "{encoded}");
-    let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("authored Datom");
-    assert_eq!(decoded, source);
-    let projected = serde_json::to_value(decoded.project("zeus").expect("zeus projects"))
+    let absent = serde_json::to_value(source.project("zeus").expect("no media center"))
         .expect("projected JSON");
+    assert_eq!(absent["node"]["behavesAs"]["mediaCenter"], false);
+    assert!(absent["node"].get("mediaCenter").is_none());
+    assert!(absent["users"][0].get("home").is_none());
+
+    source.horizon_configuration.home_root_option = Some(HomeRoot(text("/people")));
+    source
+        .horizon_configuration
+        .media_center_configuration_option = Some(MediaCenterConfiguration {
+        user_name: UserName(text("player")),
+        resident_terminal: ResidentTerminal(3),
+        auxiliary_terminal: AuxiliaryTerminal(9),
+        media_directory: MediaDirectory(HomePath(text("Library/Media"))),
+    });
+    for (policy, startup, terminal) in [
+        (MediaCenter::Resident, "Resident", 3),
+        (MediaCenter::Auxiliary, "Auxiliary", 9),
+    ] {
+        let mut source = source.clone();
+        source.cluster_definition.cluster_nodes.0[0]
+            .capabilities
+            .0
+            .push(NodeCapability::MediaCenter(policy));
+        let encoded = encode(&source);
+        assert!(
+            encoded.contains(&format!("MediaCenter.{startup}")),
+            "{encoded}"
+        );
+        let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("authored Datom");
+        assert_eq!(decoded, source);
+        let projected = serde_json::to_value(decoded.project("zeus").expect("zeus projects"))
+            .expect("projected JSON");
+        assert_eq!(projected["node"]["behavesAs"]["mediaCenter"], true);
+        assert_eq!(
+            projected["node"]["mediaCenter"],
+            serde_json::json!({
+                "startup": startup, "userName": "player", "terminal": terminal,
+                "home": "/people/player", "mediaDirectory": "/people/player/Library/Media"
+            })
+        );
+        assert_eq!(projected["users"][0]["home"], "/people/li");
+    }
+}
+
+#[test]
+fn media_center_requires_both_settings_and_a_directory_in_its_own_home() {
+    let mut node = minimal_live();
+    let name = node.node_name.0.clone();
+    node.capabilities
+        .0
+        .push(NodeCapability::MediaCenter(MediaCenter::Resident));
+    let mut source = definition(vec![], vec![node]);
     assert!(
-        projected["node"]["capabilities"]
-            .as_array()
-            .expect("capabilities")
-            .contains(&serde_json::json!({"kind": "mediaCenter", "startup": "ByHand"}))
+        matches!(source.resolve(), Err(Error::UnconfiguredMediaCenter { node }) if node == name)
     );
-    assert_eq!(projected["node"]["behavesAs"]["mediaCenter"], true);
+    source
+        .horizon_configuration
+        .media_center_configuration_option = Some(MediaCenterConfiguration {
+        user_name: UserName(text("player")),
+        resident_terminal: ResidentTerminal(1),
+        auxiliary_terminal: AuxiliaryTerminal(8),
+        media_directory: MediaDirectory(HomePath(text("Media"))),
+    });
+    assert!(
+        matches!(source.resolve(), Err(Error::UnconfiguredMediaCenter { node }) if node == name)
+    );
+    source.horizon_configuration.home_root_option = Some(HomeRoot(text("/people")));
+    assert!(source.resolve().is_ok());
+    for path in ["", "/Media", "../Media", "a/../Media", "."] {
+        source
+            .horizon_configuration
+            .media_center_configuration_option
+            .as_mut()
+            .unwrap()
+            .media_directory = MediaDirectory(HomePath(text(path)));
+        assert!(
+            matches!(source.resolve(), Err(Error::InvalidMediaDirectory(directory)) if directory == path)
+        );
+    }
 }
 
 #[test]
@@ -1512,17 +1572,13 @@ fn media_center_refuses_opposite_and_identical_duplicate_startup_policies() {
     let node = minimal_live();
     let name = node.node_name.0.clone();
     for (first, second) in [
-        (MediaCenterStartup::AtBoot, MediaCenterStartup::ByHand),
-        (MediaCenterStartup::ByHand, MediaCenterStartup::ByHand),
+        (MediaCenter::Resident, MediaCenter::Auxiliary),
+        (MediaCenter::Auxiliary, MediaCenter::Auxiliary),
     ] {
         let mut node = node.clone();
         node.capabilities.0.extend([
-            NodeCapability::MediaCenter(MediaCenter {
-                media_center_startup: first,
-            }),
-            NodeCapability::MediaCenter(MediaCenter {
-                media_center_startup: second,
-            }),
+            NodeCapability::MediaCenter(first),
+            NodeCapability::MediaCenter(second),
         ]);
         let source = definition(vec![], vec![node]);
         assert!(matches!(
@@ -1530,13 +1586,6 @@ fn media_center_refuses_opposite_and_identical_duplicate_startup_policies() {
             Err(Error::DuplicateMediaCenter { node }) if node == name
         ));
     }
-    let mut node = node;
-    node.capabilities
-        .0
-        .push(NodeCapability::MediaCenter(MediaCenter {
-            media_center_startup: MediaCenterStartup::AtBoot,
-        }));
-    assert!(definition(vec![], vec![node]).project(&name).is_ok());
 }
 
 #[test]

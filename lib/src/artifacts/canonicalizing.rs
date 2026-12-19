@@ -80,13 +80,13 @@ vector_newtypes!(
 );
 
 macro_rules! records {
-    ($writer:ident; $($record:ident { $($field:ident),* $(,)? } $(without $removed:ident)? $([$new:ident = $value:expr])?),+ $(,)?) => {$(
+    ($writer:ident; $($record:ident { $($field:ident),* $(,)? } $(without $removed:ident)? $([$new:ident = $value:expr])*),+ $(,)?) => {$(
         impl Canonicalizing<canonical::$record> for $writer::$record {
             fn canonicalize(self) -> canonical::$record {
                 let $writer::$record { $($field,)* $($removed: _,)? } = self;
                 canonical::$record {
                     $($field: $field.canonicalize(),)*
-                    $($new: $value,)?
+                    $($new: $value,)*
                 }
             }
         }
@@ -110,7 +110,9 @@ macro_rules! common_definition {
     ($writer:ident $(, $battery:ident($policy:ident))?) => {
         records!($writer;
             HorizonDefinition { horizon_configuration, cluster_definition },
-            HorizonConfiguration { generic_nodes, domain_configuration },
+            HorizonConfiguration { generic_nodes, domain_configuration }
+                [media_center_configuration_option = None]
+                [home_root_option = None],
             ClusterDefinition { cluster_name, cluster_nodes, generic_node_names, users, domains, cluster_trust },
             DomainConfiguration { string, domain_name_vector },
             DomainDefinition { domain_name, domain_provider },

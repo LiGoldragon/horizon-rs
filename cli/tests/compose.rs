@@ -20,6 +20,8 @@ fn composer_materializes_one_validated_definition_from_two_explicit_files() {
             string: text("criome"),
             domain_name_vector: vec![DomainName(text("goldragon.criome.net"))],
         },
+        media_center_configuration_option: None,
+        home_root_option: None,
     };
     let cluster = ClusterDefinition {
         cluster_name: ClusterName(text("goldragon")),

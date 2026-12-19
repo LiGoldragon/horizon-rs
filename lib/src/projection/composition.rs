@@ -3,6 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::error::Error;
+use super::home::HomeLocating;
+use super::media_center::MediaCentersProjecting;
 use super::node::{NodeCatalogue, NodeDefinitions, NodeGraph, NodeProjection};
 use super::synchronization::SynchronizationsValidating;
 use super::trust::TrustResolving;
@@ -17,6 +19,7 @@ pub struct ResolvedCluster {
     pub name: String,
     pub nodes: NodeDefinitions,
     pub users_by_node: BTreeMap<String, Vec<User>>,
+    media_centers: BTreeMap<String, MediaCenterView>,
 }
 
 /// Combining the generic-node catalogue with one cluster's own definition.
@@ -77,7 +80,13 @@ impl Projecting for HorizonDefinition {
         nodes.validate_headroom()?;
         nodes.validate_memory_ceiling()?;
         nodes.validate_battery_care()?;
-        nodes.validate_media_center()?;
+        let home_root = self.horizon_configuration.home_root_option.as_ref();
+        if let Some(home_root) = home_root {
+            home_root.validate()?;
+        }
+        let media_centers = self
+            .horizon_configuration
+            .media_centers(&nodes, &self.cluster_definition.users)?;
         let trust = &self.cluster_definition.cluster_trust;
         nodes.retain(|name, definition| {
             !matches!(
@@ -99,7 +108,7 @@ impl Projecting for HorizonDefinition {
             .unwrap_or_else(|| format!("{}.criome.net", self.cluster_definition.cluster_name.0));
         let mut users_by_node = BTreeMap::new();
         for (name, definition) in &nodes {
-            let mut node = definition.project_in(&nodes)?;
+            let mut node = definition.project_in(&nodes, media_centers.get(name))?;
             node.derive(
                 &self.cluster_definition.cluster_name.0,
                 &self.horizon_configuration.domain_configuration.string,
@@ -110,6 +119,7 @@ impl Projecting for HorizonDefinition {
                 public_domain: &public_domain,
                 center: node.behaves_as.center,
                 size: &node.size,
+                home_root,
             };
             let users = self
                 .cluster_definition
@@ -121,7 +131,7 @@ impl Projecting for HorizonDefinition {
                     (!matches!(granted, Magnitude::Zero))
                         .then(|| user.project_from(granted, &viewpoint))
                 })
-                .collect::<Vec<User>>();
+                .collect::<Result<Vec<User>, _>>()?;
             users_by_node.insert(name.clone(), users);
         }
         self.cluster_definition
@@ -132,6 +142,7 @@ impl Projecting for HorizonDefinition {
             name: self.cluster_definition.cluster_name.0.clone(),
             nodes,
             users_by_node,
+            media_centers,
         })
     }
 
@@ -146,9 +157,15 @@ impl Projecting for HorizonDefinition {
             .nodes
             .iter()
             .filter(|(name, _)| name.as_str() != node)
-            .map(|(name, definition)| Ok((name.clone(), definition.project_in(&resolved.nodes)?)))
+            .map(|(name, definition)| {
+                Ok((
+                    name.clone(),
+                    definition.project_in(&resolved.nodes, resolved.media_centers.get(name))?,
+                ))
+            })
             .collect::<Result<_, Error>>()?;
-        let mut projected_node = definition.project_in(&resolved.nodes)?;
+        let mut projected_node =
+            definition.project_in(&resolved.nodes, resolved.media_centers.get(node))?;
         let internal_suffix = self
             .horizon_configuration
             .domain_configuration

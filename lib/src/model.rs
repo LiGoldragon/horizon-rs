@@ -74,6 +74,9 @@ pub struct Node {
     /// Authored battery care. No care is projected when absent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub battery_care: Option<BatteryCareView>,
+    /// The session to declare on a media center node.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub media_center: Option<MediaCenterView>,
 }
 
 /// Which magnitudes a size reaches: `large` is true for a Large or a Max
@@ -393,14 +396,20 @@ pub enum Capability {
     Headroom(HeadroomView),
     MemoryCeiling(MemoryCeilingView),
     BatteryCare(BatteryCareView),
-    MediaCenter(MediaCenterView),
+    MediaCenter {
+        startup: String,
+    },
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MediaCenterView {
-    /// `AtBoot` or `ByHand`.
+    /// `Resident` or `Auxiliary`.
     pub startup: String,
+    pub user_name: String,
+    pub terminal: i64,
+    pub home: String,
+    pub media_directory: String,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
@@ -425,6 +434,8 @@ pub struct HostedSiteView {
 #[serde(rename_all = "camelCase")]
 pub struct User {
     pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub home: Option<String>,
     pub role: String,
     pub size: String,
     pub trust: String,

@@ -1,6 +1,7 @@
 //! A cluster user seen from one node.
 
 use super::names::{MagnitudeName, MagnitudeRanking, Named};
+use super::{Error, home::HomeLocating};
 use crate::*;
 
 /// The node a Horizon is projected for, as far as a user projection cares.
@@ -13,6 +14,7 @@ pub(crate) struct Viewpoint<'a> {
     pub center: bool,
     /// The viewpoint node's size, which caps every user's size.
     pub size: &'a str,
+    pub home_root: Option<&'a HomeRoot>,
 }
 
 /// A user's entry for one node, as the names a projection carries.
@@ -45,11 +47,11 @@ impl UserPubKeyNaming for UserPubKey {
 
 /// An authored user seen from one node of the cluster.
 pub(crate) trait UserProjection {
-    fn project_from(&self, trust: Magnitude, viewpoint: &Viewpoint<'_>) -> User;
+    fn project_from(&self, trust: Magnitude, viewpoint: &Viewpoint<'_>) -> Result<User, Error>;
 }
 
 impl UserProjection for UserDefinition {
-    fn project_from(&self, trust: Magnitude, viewpoint: &Viewpoint<'_>) -> User {
+    fn project_from(&self, trust: Magnitude, viewpoint: &Viewpoint<'_>) -> Result<User, Error> {
         let viewpoint_key = self
             .user_pub_key_vector
             .iter()
@@ -83,8 +85,13 @@ impl UserProjection for UserDefinition {
             viewpoint.size.to_owned()
         };
         let size_at_least = size.at_least();
-        User {
+        Ok(User {
             name: self.user_name.0.clone(),
+            home: viewpoint
+                .home_root
+                .map(|root| root.home_of(&self.user_name))
+                .transpose()?
+                .map(|home| home.display().to_string()),
             synchronizations: self
                 .synchronization_vector
                 .iter()
@@ -157,6 +164,6 @@ impl UserProjection for UserDefinition {
             ssh_public_key: viewpoint_key.map(|key| format!("ssh-ed25519 {}", key.ssh_pub_key.0)),
             extra_groups,
             enable_linger: is_max_trusted && viewpoint.center,
-        }
+        })
     }
 }

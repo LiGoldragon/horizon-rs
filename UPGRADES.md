@@ -1,3 +1,40 @@
+# 0.25.0 — MediaCenter sessions and HomeRoot (media-center 0.7.0)
+
+Breaking, in the Datom text of a node's media center and in the Rust API.
+`MediaCenterStartup.[ AtBoot ByHand ]` and the struct `MediaCenter.{
+MediaCenterStartup }` that held it are replaced by one enum,
+`MediaCenter.[ Resident Auxiliary ]`: Resident when the media center is the
+node's main function, started at boot; Auxiliary when it is beside what the
+node does, started and stopped by hand. The capability is written
+`MediaCenter.Resident` or `MediaCenter.Auxiliary` (it was
+`MediaCenter.{ AtBoot }` or `MediaCenter.{ ByHand }`), and projects to Nix as
+`{ kind = "mediaCenter"; startup = "Resident" | "Auxiliary"; }`;
+`node.behavesAs.mediaCenter` is unchanged. A node may still declare it once.
+
+The variants keep their order (Resident where AtBoot was, Auxiliary where
+ByHand was), and the archived `NodeCapability` keeps its size. In Rust,
+`MediaCenter { media_center_startup: MediaCenterStartup::ByHand }` becomes
+`MediaCenter::Auxiliary`.
+
+`HorizonConfiguration` gains two trailing positions:
+`Option<MediaCenterConfiguration>` and `Option<HomeRoot>`. The former
+holds the player user name, the Resident and Auxiliary VTs, and a media
+directory relative to the user's Home. A node with `MediaCenter` requires
+both settings. Its `node.mediaCenter` view carries `startup`, `userName`,
+`terminal`, `home`, and `mediaDirectory`. When HomeRoot is configured,
+every projected cluster user also carries their `home`.
+
+For authored inputs, add the two positions to the horizon configuration
+(for example, `Some.{ media-center 1 8 Media } Some./home`). In the cluster
+definition rewrite `MediaCenter.{ AtBoot }` as `MediaCenter.Resident`
+and `MediaCenter.{ ByHand }` as `MediaCenter.Auxiliary`.
+
+The archived `HorizonDefinition` layout changes, despite the unchanged
+`NodeCapability` size. An enclosing store needs its own format upgrade;
+do not open it with a binary that reads the new layout as the old one.
+The frozen 0.19 and 0.20 standalone artifact converters set both new
+configuration positions to `None`.
+
 # 0.24.1 — bare NodeCapability variants
 
 The five NodeCapability variants named for their payload types now write

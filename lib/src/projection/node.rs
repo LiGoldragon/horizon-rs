@@ -60,9 +60,6 @@ pub(crate) trait NodeGraph {
     /// calibration period under one day.
     fn validate_battery_care(&self) -> Result<(), Error>;
 
-    /// Refuses more than one media-center startup policy on a node.
-    fn validate_media_center(&self) -> Result<(), Error>;
-
     fn validate_router_usb_parent_power_on(&self) -> Result<(), Error>;
     fn validate_preferred_wired_internet(&self) -> Result<(), Error>;
     fn valid_lower_hex_word(value: &str) -> bool;
@@ -247,20 +244,6 @@ impl NodeGraph for NodeDefinitions {
         Ok(())
     }
 
-    fn validate_media_center(&self) -> Result<(), Error> {
-        for (name, node) in self {
-            let mut centers = node
-                .capabilities
-                .0
-                .iter()
-                .filter(|capability| matches!(capability, NodeCapability::MediaCenter(_)));
-            if centers.next().is_some() && centers.next().is_some() {
-                return Err(Error::DuplicateMediaCenter { node: name.clone() });
-            }
-        }
-        Ok(())
-    }
-
     fn validate_router_usb_parent_power_on(&self) -> Result<(), Error> {
         for (name, node) in self {
             let is_router = node
@@ -406,11 +389,19 @@ impl MachineProjection for MachineDefinition {
 pub(crate) trait NodeProjection {
     /// The node's own facts as a view; cluster-relative facts stay empty
     /// until [`super::viewpoint::NodeDeriving::derive`] fills them.
-    fn project_in(&self, nodes: &NodeDefinitions) -> Result<Node, Error>;
+    fn project_in(
+        &self,
+        nodes: &NodeDefinitions,
+        media_center: Option<&MediaCenterView>,
+    ) -> Result<Node, Error>;
 }
 
 impl NodeProjection for NodeDefinition {
-    fn project_in(&self, nodes: &NodeDefinitions) -> Result<Node, Error> {
+    fn project_in(
+        &self,
+        nodes: &NodeDefinitions,
+        media_center: Option<&MediaCenterView>,
+    ) -> Result<Node, Error> {
         let (variant, installation) = match &self.node_variant {
             NodeVariant::Live(_) => ("Live".to_owned(), None),
             NodeVariant::Installation(value) => (
@@ -523,6 +514,7 @@ impl NodeProjection for NodeDefinition {
             headroom,
             memory_ceiling,
             battery_care,
+            media_center: media_center.cloned(),
         })
     }
 }

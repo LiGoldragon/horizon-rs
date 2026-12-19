@@ -43,8 +43,18 @@ pub enum Error {
         "node {node:?} may declare one BatteryCare with 0 < Resume < Limit <= 100 and FullEvery >= 1"
     )]
     InvalidBatteryCare { node: String },
-    #[error("node {node:?} may declare at most one MediaCenter startup policy")]
+    #[error("node {node:?} may declare at most one MediaCenter")]
     DuplicateMediaCenter { node: String },
+    #[error("node {node:?} declares MediaCenter without MediaCenterConfiguration and HomeRoot")]
+    UnconfiguredMediaCenter { node: String },
+    #[error("MediaDirectory must name a directory within the media center user's Home: {0:?}")]
+    InvalidMediaDirectory(String),
+    #[error("media center user {0:?} is already a cluster user")]
+    MediaCenterUserCollision(String),
+    #[error("HomeRoot must be an absolute path without parent traversal: {0:?}")]
+    InvalidHomeRoot(String),
+    #[error("user name is not one component of a Home path: {0:?}")]
+    InvalidUserHome(String),
     #[cfg(feature = "datom")]
     #[error("datom: {0:?}")]
     Datom(datom_codec::Error),

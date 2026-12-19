@@ -163,24 +163,30 @@ mod tests {
             text_size_option: None,
             synchronization_vector: vec![],
         };
-        let master = definition.project_from(
-            Magnitude::Max,
-            &Viewpoint {
-                node: "master",
-                public_domain: "cluster.example",
-                center: false,
-                size: "Max",
-            },
-        );
-        let mut replica = definition.project_from(
-            Magnitude::Max,
-            &Viewpoint {
-                node: "replica",
-                public_domain: "cluster.example",
-                center: true,
-                size: "Max",
-            },
-        );
+        let master = definition
+            .project_from(
+                Magnitude::Max,
+                &Viewpoint {
+                    node: "master",
+                    public_domain: "cluster.example",
+                    center: false,
+                    size: "Max",
+                    home_root: None,
+                },
+            )
+            .expect("projected master");
+        let mut replica = definition
+            .project_from(
+                Magnitude::Max,
+                &Viewpoint {
+                    node: "replica",
+                    public_domain: "cluster.example",
+                    center: true,
+                    size: "Max",
+                    home_root: None,
+                },
+            )
+            .expect("projected replica");
         let synchronization = Synchronization {
             master: Master(NodeName("master".to_owned())),
             replica: Replica(NodeName("replica".to_owned())),
