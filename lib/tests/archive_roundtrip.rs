@@ -125,7 +125,7 @@ fn user_capabilities_round_trip_through_the_rkyv_archive() {
             UserCapability::CodexCandidate,
             UserCapability::StableCodex,
             UserCapability::NexusDevelopment,
-            UserCapability::FlowHeartbeat,
+            UserCapability::UsageBeat,
         ],
     };
     let bytes = rkyv::to_bytes::<rkyv::rancor::Error>(&key).expect("archive");
@@ -134,14 +134,14 @@ fn user_capabilities_round_trip_through_the_rkyv_archive() {
 }
 
 #[test]
-fn flow_heartbeat_appends_to_the_user_capability_archive() {
+fn usage_beat_keeps_the_user_capability_archive_discriminant() {
     assert_eq!(std::mem::size_of::<ArchivedUserCapability>(), 1);
     for (index, variant) in [
         UserCapability::AgentStack,
         UserCapability::CodexCandidate,
         UserCapability::StableCodex,
         UserCapability::NexusDevelopment,
-        UserCapability::FlowHeartbeat,
+        UserCapability::UsageBeat,
     ]
     .into_iter()
     .enumerate()

@@ -8,7 +8,7 @@ use super::media_center::MediaCentersProjecting;
 use super::node::{NodeCatalogue, NodeDefinitions, NodeGraph, NodeProjection};
 use super::synchronization::SynchronizationsValidating;
 use super::trust::TrustResolving;
-use super::user::{UserProjection, Viewpoint};
+use super::user::{UsageBeatsValidating, UserProjection, Viewpoint};
 use super::viewpoint::NodeDeriving;
 use super::views::Projection;
 use crate::*;
@@ -77,6 +77,7 @@ impl Projecting for HorizonDefinition {
                 return Err(Error::NodeCollision(name));
             }
         }
+        self.cluster_definition.users.0.validate_usage_beats()?;
         nodes.validate_headroom()?;
         nodes.validate_memory_ceiling()?;
         nodes.validate_battery_care()?;

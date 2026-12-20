@@ -159,8 +159,9 @@ Signal
   ; codex-next candidate server for that user; StableCodex makes the
   ; user's Codex client the stable core package, and the user's next
   ; Codex home is never seeded from ~/.codex; NexusDevelopment runs
-  ; several versions of a Nexus side by side for that user
-  UserCapability.[ AgentStack CodexCandidate StableCodex NexusDevelopment FlowHeartbeat ]
+  ; several versions of a Nexus side by side for that user; UsageBeat
+  ; selects that user's one usage-poll node, where AgentStack also runs
+  UserCapability.[ AgentStack CodexCandidate StableCodex NexusDevelopment UsageBeat ]
   ; a user's entry for one node: the node, the user's SSH key and GPG
   ; keygrip there, and what the user runs there
   UserPubKey.{ NodeName SshPubKey Keygrip ⟦UserCapability⟧ }

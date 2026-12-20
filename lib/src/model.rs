@@ -239,7 +239,7 @@ pub struct EnabledUserCapabilities {
     pub codex_candidate: bool,
     pub stable_codex: bool,
     pub nexus_development: bool,
-    pub flow_heartbeat: bool,
+    pub usage_beat: bool,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]

@@ -4,6 +4,14 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum Error {
+    #[error("user {user:?} declares UsageBeat on node {node:?} without AgentStack there")]
+    UsageBeatWithoutAgentStack { user: String, node: String },
+    #[error("user {user:?} declares UsageBeat on both {first:?} and {second:?}")]
+    UsageBeatMultipleNodes {
+        user: String,
+        first: String,
+        second: String,
+    },
     #[error("user {user:?} synchronization has identical master and replica node {node:?}")]
     SynchronizationSameNode { user: String, node: String },
     #[error("user {user:?} synchronization names unknown node {node:?}")]

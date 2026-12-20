@@ -1,5 +1,7 @@
 //! A cluster user seen from one node.
 
+use std::collections::BTreeMap;
+
 use super::names::{MagnitudeName, MagnitudeRanking, Named};
 use super::{Error, home::HomeLocating};
 use crate::*;
@@ -41,8 +43,44 @@ impl UserPubKeyNaming for UserPubKey {
             codex_candidate: has(UserCapability::CodexCandidate),
             stable_codex: has(UserCapability::StableCodex),
             nexus_development: has(UserCapability::NexusDevelopment),
-            flow_heartbeat: has(UserCapability::FlowHeartbeat),
+            usage_beat: has(UserCapability::UsageBeat),
         }
+    }
+}
+
+/// A usage beat is authored once per user, on a key that also enables AgentStack.
+pub(crate) trait UsageBeatsValidating {
+    fn validate_usage_beats(&self) -> Result<(), Error>;
+}
+
+impl UsageBeatsValidating for [UserDefinition] {
+    fn validate_usage_beats(&self) -> Result<(), Error> {
+        let mut usage_nodes = BTreeMap::new();
+        for user in self {
+            let user_name = user.user_name.0.as_str();
+            for key in &user.user_pub_key_vector {
+                let capabilities = &key.user_capability_vector;
+                if !capabilities.contains(&UserCapability::UsageBeat) {
+                    continue;
+                }
+                let node = key.node_name.0.as_str();
+                if !capabilities.contains(&UserCapability::AgentStack) {
+                    return Err(Error::UsageBeatWithoutAgentStack {
+                        user: user_name.to_owned(),
+                        node: node.to_owned(),
+                    });
+                }
+                let first = *usage_nodes.entry(user_name).or_insert(node);
+                if first != node {
+                    return Err(Error::UsageBeatMultipleNodes {
+                        user: user_name.to_owned(),
+                        first: first.to_owned(),
+                        second: node.to_owned(),
+                    });
+                }
+            }
+        }
+        Ok(())
     }
 }
 

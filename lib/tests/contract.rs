@@ -1658,23 +1658,30 @@ fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
             user_capability_vector: vec![
                 UserCapability::AgentStack,
                 UserCapability::NexusDevelopment,
-                UserCapability::FlowHeartbeat,
+                UserCapability::UsageBeat,
             ],
         },
         UserPubKey {
             node_name: text("mercury"),
             ssh_pub_key: text("AAAAother"),
             keygrip: text("other-keygrip"),
-            user_capability_vector: vec![UserCapability::CodexCandidate],
+            user_capability_vector: vec![
+                UserCapability::AgentStack,
+                UserCapability::CodexCandidate,
+            ],
         },
     ];
     let encoded = encode(&definition);
     assert!(
-        encoded.contains("[ AgentStack NexusDevelopment FlowHeartbeat ]"),
+        encoded.contains("[ AgentStack NexusDevelopment UsageBeat ]"),
         "{encoded}"
     );
     let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("capabilities decode");
     assert_eq!(decoded, definition);
+    assert!(
+        HorizonDefinition::decode(encoded.replace("UsageBeat", "FlowHeartbeat").as_ref()).is_err(),
+        "the previous text name is not an alias"
+    );
 
     let zeus = serde_json::to_value(&decoded.project("zeus").expect("zeus").users[0])
         .expect("user serializes");
@@ -1685,13 +1692,16 @@ fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
             "codexCandidate": false,
             "stableCodex": false,
             "nexusDevelopment": true,
-            "flowHeartbeat": true
+            "usageBeat": true
         })
     );
     assert_eq!(
         zeus["capabilities"],
-        serde_json::json!(["AgentStack", "NexusDevelopment", "FlowHeartbeat"])
+        serde_json::json!(["AgentStack", "NexusDevelopment", "UsageBeat"])
     );
+    let mercury = decoded.project("mercury").expect("mercury");
+    assert!(mercury.users[0].has_enabled.agent_stack);
+    assert!(!mercury.users[0].has_enabled.usage_beat);
 
     let mut unlisted = decoded.clone();
     unlisted.cluster_definition.users.0[0]
@@ -1706,9 +1716,71 @@ fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
             "codexCandidate": false,
             "stableCodex": false,
             "nexusDevelopment": false,
-            "flowHeartbeat": false
+            "usageBeat": false
         })
     );
+}
+
+#[test]
+fn usage_beat_requires_agent_stack_on_the_selected_node() {
+    let mut definition = definition(Vec::new(), vec![installation(), local_vm()]);
+    let user = &mut definition.cluster_definition.users.0[0];
+    user.user_pub_key_vector[0].user_capability_vector = vec![UserCapability::AgentStack];
+    let mut other_key = user.user_pub_key_vector[0].clone();
+    other_key.node_name = text("mercury");
+    other_key.user_capability_vector = vec![UserCapability::UsageBeat];
+    user.user_pub_key_vector.push(other_key);
+    let expected = |result| {
+        matches!(result, Error::UsageBeatWithoutAgentStack { user, node }
+            if user == "li" && node == "mercury")
+    };
+    assert!(expected(
+        definition
+            .project("zeus")
+            .expect_err("reject at projection")
+    ));
+    assert!(expected(
+        definition
+            .horizon_configuration
+            .compose(definition.cluster_definition)
+            .expect_err("reject at composition")
+    ));
+}
+
+#[test]
+fn usage_beat_selects_at_most_one_node_per_user() {
+    let mut definition = definition(Vec::new(), vec![installation(), local_vm()]);
+    let user = &mut definition.cluster_definition.users.0[0];
+    user.user_pub_key_vector[0].user_capability_vector =
+        vec![UserCapability::AgentStack, UserCapability::UsageBeat];
+    let mut other_key = user.user_pub_key_vector[0].clone();
+    other_key.node_name = text("mercury");
+    user.user_pub_key_vector.push(other_key);
+    let composed = definition
+        .horizon_configuration
+        .clone()
+        .compose(definition.cluster_definition.clone());
+    assert!(matches!(
+        composed,
+        Err(Error::UsageBeatMultipleNodes { user, first, second })
+            if user == "li" && first == "zeus" && second == "mercury"
+    ));
+    assert!(matches!(
+        definition.project("mercury"),
+        Err(Error::UsageBeatMultipleNodes { .. })
+    ));
+
+    let user = &mut definition.cluster_definition.users.0[0];
+    let mut other_user = user.clone();
+    other_user.user_name = text("another");
+    other_user.user_pub_key_vector.remove(0);
+    user.user_pub_key_vector.pop();
+    definition.cluster_definition.users.0.push(other_user);
+    let mercury = definition
+        .project("mercury")
+        .expect("different users may choose different nodes");
+    assert!(!mercury.users[0].has_enabled.usage_beat);
+    assert!(mercury.users[1].has_enabled.usage_beat);
 }
 
 #[test]

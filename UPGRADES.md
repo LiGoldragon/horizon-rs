@@ -1,3 +1,13 @@
+# 0.25.2 — UsageBeat replaces FlowHeartbeat
+
+`UsageBeat` renames the existing user capability in the same archive
+position. It is not an alias: authored definitions must use `UsageBeat`,
+and the viewpoint projects `hasEnabled.usageBeat` instead of
+`hasEnabled.flowHeartbeat`. There is no archive layout change.
+Composition and projection both refuse a user's UsageBeat on more
+than one node or on a node where that user's key does not enable
+AgentStack. Other users can select their own nodes independently.
+
 # 0.25.1 — FlowHeartbeat user capability
 
 `FlowHeartbeat` is a typed capability on a user's key for one node. The
