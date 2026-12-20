@@ -1658,6 +1658,7 @@ fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
             user_capability_vector: vec![
                 UserCapability::AgentStack,
                 UserCapability::NexusDevelopment,
+                UserCapability::FlowHeartbeat,
             ],
         },
         UserPubKey {
@@ -1669,7 +1670,7 @@ fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
     ];
     let encoded = encode(&definition);
     assert!(
-        encoded.contains("[ AgentStack NexusDevelopment ]"),
+        encoded.contains("[ AgentStack NexusDevelopment FlowHeartbeat ]"),
         "{encoded}"
     );
     let decoded = HorizonDefinition::decode(encoded.as_ref()).expect("capabilities decode");
@@ -1683,12 +1684,13 @@ fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
             "agentStack": true,
             "codexCandidate": false,
             "stableCodex": false,
-            "nexusDevelopment": true
+            "nexusDevelopment": true,
+            "flowHeartbeat": true
         })
     );
     assert_eq!(
         zeus["capabilities"],
-        serde_json::json!(["AgentStack", "NexusDevelopment"])
+        serde_json::json!(["AgentStack", "NexusDevelopment", "FlowHeartbeat"])
     );
 
     let mut unlisted = decoded.clone();
@@ -1703,7 +1705,8 @@ fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
             "agentStack": false,
             "codexCandidate": false,
             "stableCodex": false,
-            "nexusDevelopment": false
+            "nexusDevelopment": false,
+            "flowHeartbeat": false
         })
     );
 }

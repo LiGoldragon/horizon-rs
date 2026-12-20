@@ -1017,6 +1017,7 @@ pub enum UserCapability {
     CodexCandidate,
     StableCodex,
     NexusDevelopment,
+    FlowHeartbeat,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]

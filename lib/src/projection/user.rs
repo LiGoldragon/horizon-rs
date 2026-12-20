@@ -41,6 +41,7 @@ impl UserPubKeyNaming for UserPubKey {
             codex_candidate: has(UserCapability::CodexCandidate),
             stable_codex: has(UserCapability::StableCodex),
             nexus_development: has(UserCapability::NexusDevelopment),
+            flow_heartbeat: has(UserCapability::FlowHeartbeat),
         }
     }
 }

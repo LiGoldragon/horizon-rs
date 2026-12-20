@@ -1,3 +1,12 @@
+# 0.25.1 — FlowHeartbeat user capability
+
+`FlowHeartbeat` is a typed capability on a user's key for one node. The
+projected user exposes it as `hasEnabled.flowHeartbeat`; it is false when
+the key has no such capability or the user has no key on the viewpoint node.
+No configuration or cluster publication is needed for old definitions to
+keep working. The new capability is appended after NexusDevelopment; the
+previous discriminants and the archived HorizonDefinition layout are unchanged.
+
 # 0.25.0 — MediaCenter sessions and HomeRoot (media-center 0.7.0)
 
 Breaking, in the Datom text of a node's media center and in the Rust API.

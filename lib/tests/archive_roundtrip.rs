@@ -115,7 +115,7 @@ fn memory_ceiling_battery_care_and_media_center_append_to_the_archived_capabilit
 }
 
 #[test]
-fn nexus_development_round_trips_through_the_rkyv_archive() {
+fn user_capabilities_round_trip_through_the_rkyv_archive() {
     let key = UserPubKey {
         node_name: NodeName("zeus".to_owned()),
         ssh_pub_key: SshPubKey("AAAAuser".to_owned()),
@@ -125,9 +125,32 @@ fn nexus_development_round_trips_through_the_rkyv_archive() {
             UserCapability::CodexCandidate,
             UserCapability::StableCodex,
             UserCapability::NexusDevelopment,
+            UserCapability::FlowHeartbeat,
         ],
     };
     let bytes = rkyv::to_bytes::<rkyv::rancor::Error>(&key).expect("archive");
     let restored = rkyv::from_bytes::<UserPubKey, rkyv::rancor::Error>(&bytes).expect("read back");
     assert_eq!(restored, key);
+}
+
+#[test]
+fn flow_heartbeat_appends_to_the_user_capability_archive() {
+    assert_eq!(std::mem::size_of::<ArchivedUserCapability>(), 1);
+    for (index, variant) in [
+        UserCapability::AgentStack,
+        UserCapability::CodexCandidate,
+        UserCapability::StableCodex,
+        UserCapability::NexusDevelopment,
+        UserCapability::FlowHeartbeat,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let bytes = [u8::try_from(index).expect("discriminant fits one byte")];
+        assert_eq!(
+            rkyv::from_bytes::<UserCapability, rkyv::rancor::Error>(&bytes)
+                .expect("stable capability discriminant"),
+            variant
+        );
+    }
 }
