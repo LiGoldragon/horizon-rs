@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::error::Error;
+use super::local_mounts::LocalMountsProjecting;
 use super::node::{NodeCatalogue, NodeDefinitions, NodeGraph, NodeProjection};
 use super::synchronization::SynchronizationsValidating;
 use super::trust::TrustResolving;
@@ -95,6 +96,16 @@ impl Projecting for HorizonDefinition {
             .first()
             .cloned()
             .unwrap_or_else(|| format!("{}.criome.net", self.cluster_definition.cluster_name));
+        let accounts = self
+            .cluster_definition
+            .users
+            .iter()
+            .map(|user| {
+                let mounts =
+                    user.project_local_mounts(self.cluster_definition.home_root_option.as_ref())?;
+                Ok((user, mounts))
+            })
+            .collect::<Result<Vec<_>, Error>>()?;
         let mut users_by_node = BTreeMap::new();
         for (name, definition) in &nodes {
             let mut node = definition.project_in(&nodes)?;
@@ -109,14 +120,17 @@ impl Projecting for HorizonDefinition {
                 center: node.behaves_as.center,
                 size: &node.size,
             };
-            let users = self
-                .cluster_definition
-                .users
+            let users = accounts
                 .iter()
-                .filter_map(|user| {
+                .filter_map(|(user, mounts)| {
                     let granted = trust.user_trust(&user.user_name);
-                    (!matches!(granted, Magnitude::Zero))
-                        .then(|| user.project_from(granted, &viewpoint))
+                    (!matches!(granted, Magnitude::Zero)).then(|| {
+                        let mut projected = user.project_from(granted, &viewpoint);
+                        if projected.has_public_key {
+                            projected.local_mounts.clone_from(mounts);
+                        }
+                        projected
+                    })
                 })
                 .collect::<Vec<User>>();
             users_by_node.insert(name.clone(), users);

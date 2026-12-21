@@ -425,6 +425,8 @@ pub struct HostedSiteView {
 #[serde(rename_all = "camelCase")]
 pub struct User {
     pub name: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub local_mounts: Vec<LocalMountView>,
     pub role: String,
     pub size: String,
     pub trust: String,
@@ -458,6 +460,14 @@ pub struct User {
     pub ssh_public_key: Option<String>,
     pub extra_groups: Vec<String>,
     pub enable_linger: bool,
+}
+
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalMountView {
+    pub source: String,
+    pub destination: String,
+    pub writable: bool,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]

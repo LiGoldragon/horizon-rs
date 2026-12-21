@@ -169,7 +169,12 @@ Signal
   ; per-node entries, editor, text size
   Tree.String
   Synchronization.{ Master.NodeName Replica.NodeName Tree }
-  UserDefinition.{ UserName UserRole Magnitude Keyboard Style Option<GithubId> Option<Boolean> Vector<UserPubKey> Option<Editor> Option<TextSize> Vector<Synchronization> }
+  HomeRoot.String
+  HomePath.String
+  Access.[ ReadOnly ReadWrite ]
+  LocalMount.{ Source.HomePath Destination.HomePath Access }
+  LocalMounts.Vector<LocalMount>
+  UserDefinition.{ UserName UserRole Magnitude Keyboard Style Option<GithubId> Option<Boolean> Vector<UserPubKey> Option<Editor> Option<TextSize> Vector<Synchronization> LocalMounts }
   Users.Vector<UserDefinition>
   ; a public domain and who serves its DNS
   DomainDefinition.{ DomainName DomainProvider }
@@ -187,7 +192,7 @@ Signal
   DomainConfiguration.{ String Vector<DomainName> }
   ; a cluster: name, local nodes, selected generic node names, users,
   ; domains, trust
-  ClusterDefinition.{ ClusterName ClusterNodes GenericNodeNames Users Domains ClusterTrust }
+  ClusterDefinition.{ ClusterName ClusterNodes GenericNodeNames Users Domains ClusterTrust Option<HomeRoot> }
   ; the generic node catalogue and the domain settings
   HorizonConfiguration.{ GenericNodes DomainConfiguration }
   ; the composed definition: configuration and cluster

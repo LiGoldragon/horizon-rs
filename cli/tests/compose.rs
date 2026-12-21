@@ -22,6 +22,7 @@ fn composer_materializes_one_validated_definition_from_two_explicit_files() {
         },
     };
     let cluster = ClusterDefinition {
+        home_root_option: None,
         cluster_name: text("goldragon"),
         cluster_nodes: Vec::new(),
         generic_node_names: Vec::new(),

@@ -1,3 +1,13 @@
+# 0.23.4 — home-local bind mounts
+
+A user record may end with a list of `{ Source Destination Access }` local
+mounts, using relative directory paths and `ReadOnly` or `ReadWrite`.
+The cluster record supplies the optional `HomeRoot` as its final position
+(e.g. `Some./home`), required when any user declares mounts. Existing
+0.23.3 Datom documents without those positions still decode as before.
+Each node where the user has a key receives absolute paths and the
+writable flag. This release does not change the Hardware positions.
+
 # 0.23.3 — resident and auxiliary media centers
 
 This is a release of the 0.23 line. The MediaCenter capability now carries

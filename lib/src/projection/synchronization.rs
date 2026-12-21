@@ -143,6 +143,7 @@ mod tests {
     #[test]
     fn replica_authorization_checks_the_projected_account_and_exact_master_key() {
         let definition = UserDefinition {
+            local_mounts: Vec::new(),
             user_name: "example".to_owned(),
             user_role: UserRole::Code,
             magnitude: Magnitude::Max,

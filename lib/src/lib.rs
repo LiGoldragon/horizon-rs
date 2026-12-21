@@ -24,6 +24,7 @@ mod portable_tests {
                 },
             },
             cluster_definition: ClusterDefinition {
+                home_root_option: None,
                 cluster_name: "fixture-cluster".into(),
                 cluster_nodes: vec![],
                 generic_node_names: vec![],

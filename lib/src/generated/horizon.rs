@@ -608,6 +608,31 @@ pub struct Synchronization {
     pub tree: Tree,
 }
 #[rustfmt::skip]
+pub type HomeRoot = String;
+#[rustfmt::skip]
+pub type HomePath = String;
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+pub enum Access {
+    ReadOnly,
+    ReadWrite,
+}
+#[rustfmt::skip]
+pub type Source = HomePath;
+#[rustfmt::skip]
+pub type Destination = HomePath;
+#[rustfmt::skip]
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
+pub struct LocalMount {
+    pub source: Source,
+    pub destination: Destination,
+    pub access: Access,
+}
+#[rustfmt::skip]
+pub type LocalMounts = std::vec::Vec<LocalMount>;
+#[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "datom", derive(datom_codec::Datomizable, datom_codec::Composing))]
 pub struct UserDefinition {
@@ -622,6 +647,7 @@ pub struct UserDefinition {
     pub editor_option: std::option::Option<Editor>,
     pub text_size_option: std::option::Option<TextSize>,
     pub synchronization_vector: std::vec::Vec<Synchronization>,
+    pub local_mounts: LocalMounts,
 }
 #[rustfmt::skip]
 pub type Users = std::vec::Vec<UserDefinition>;
@@ -681,6 +707,7 @@ pub struct ClusterDefinition {
     pub users: Users,
     pub domains: Domains,
     pub cluster_trust: ClusterTrust,
+    pub home_root_option: std::option::Option<HomeRoot>,
 }
 #[rustfmt::skip]
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]

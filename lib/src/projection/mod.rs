@@ -4,6 +4,7 @@ mod composition;
 #[cfg(feature = "datom")]
 mod decoding;
 mod error;
+mod local_mounts;
 mod names;
 mod node;
 mod synchronization;

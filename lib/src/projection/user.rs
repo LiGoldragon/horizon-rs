@@ -85,6 +85,7 @@ impl UserProjection for UserDefinition {
         let size_at_least = size.at_least();
         User {
             name: self.user_name.clone(),
+            local_mounts: Vec::new(),
             synchronizations: self
                 .synchronization_vector
                 .iter()

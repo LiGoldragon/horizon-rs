@@ -4,6 +4,33 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum Error {
+    #[error("user {0:?} declares local mounts without an authored HomeRoot")]
+    MissingLocalMountHomeRoot(String),
+    #[error("local mount HomeRoot is not an absolute path without parent traversal: {0:?}")]
+    InvalidLocalMountHomeRoot(String),
+    #[error("local mount user does not name a single home directory: {0:?}")]
+    InvalidLocalMountUserHome(String),
+    #[error("user {user:?} has an invalid home-relative local mount path {path:?}")]
+    InvalidLocalMountPath { user: String, path: String },
+    #[error("user {user:?} local mount paths overlap: {source_path:?} and {destination:?}")]
+    LocalMountOverlap {
+        user: String,
+        source_path: std::path::PathBuf,
+        destination: std::path::PathBuf,
+    },
+    #[error("user {user:?} has duplicate local mount destination {destination:?}")]
+    DuplicateLocalMountDestination {
+        user: String,
+        destination: std::path::PathBuf,
+    },
+    #[error(
+        "user {user:?} local mount destination {destination:?} is inside synchronized tree {tree:?}"
+    )]
+    SynchronizedLocalMountDestination {
+        user: String,
+        destination: std::path::PathBuf,
+        tree: String,
+    },
     #[error("user {user:?} synchronization has identical master and replica node {node:?}")]
     SynchronizationSameNode { user: String, node: String },
     #[error("user {user:?} synchronization names unknown node {node:?}")]

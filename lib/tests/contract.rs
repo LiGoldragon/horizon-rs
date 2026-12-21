@@ -210,10 +210,12 @@ fn definition(selected: Vec<String>, local_nodes: Vec<NodeDefinition>) -> Horizo
             },
         },
         cluster_definition: ClusterDefinition {
+            home_root_option: None,
             cluster_name: text("goldragon"),
             cluster_nodes: local_nodes,
             generic_node_names: selected,
             users: vec![UserDefinition {
+                local_mounts: vec![],
                 user_name: text("li"),
                 user_role: UserRole::Code,
                 magnitude: Magnitude::Max,
@@ -1506,4 +1508,102 @@ fn user_capabilities_reach_nix_as_booleans_for_the_viewpoint_node() {
             "nexusDevelopment": false
         })
     );
+}
+
+#[test]
+fn old_users_and_clusters_have_no_local_mounts() {
+    let cluster = "{ fixture [] [] [ { author Code Max Qwerty Vim None None [] None None [] } ] [] { Max [] [] [] } }";
+    let source = format!("{{ {{ [] {{ internal.invalid [] }} }} {cluster} }}");
+    let envelope = HorizonDefinition::decode(&source).expect("old composed definition");
+    let authored = ClusterDefinition::decode(cluster).expect("old cluster data");
+    assert_eq!(envelope.cluster_definition, authored);
+    assert!(authored.home_root_option.is_none());
+    assert!(authored.users[0].local_mounts.is_empty());
+}
+
+#[test]
+fn local_mounts_are_whole_and_follow_the_users_nodes() {
+    let mut source = definition(
+        vec![text("live-install"), text("live-install-minimal")],
+        vec![installation()],
+    );
+    let cluster = &mut source.cluster_definition;
+    cluster.home_root_option = Some(text("/people"));
+    let user = &mut cluster.users[0];
+    let mut peer_key = user.user_pub_key_vector[0].clone();
+    peer_key.node_name = text("live-install");
+    user.user_pub_key_vector.push(peer_key);
+    user.local_mounts = vec![
+        LocalMount {
+            source: text("./Code/"),
+            destination: text("primary//Code"),
+            access: Access::ReadWrite,
+        },
+        LocalMount {
+            source: text("Music"),
+            destination: text("media/Music"),
+            access: Access::ReadOnly,
+        },
+    ];
+    let source = HorizonDefinition::decode(&encode(&source)).expect("round trip");
+    let expected = serde_json::json!([
+        { "source": "/people/li/Code", "destination": "/people/li/primary/Code", "writable": true },
+        { "source": "/people/li/Music", "destination": "/people/li/media/Music", "writable": false },
+    ]);
+    for node in ["zeus", "live-install"] {
+        let projection = source.project(node).expect("the user's node");
+        let user = serde_json::to_value(&projection.users[0]).expect("user JSON");
+        assert_eq!(user["localMounts"], expected);
+    }
+    let other = source
+        .project("live-install-minimal")
+        .expect("node without the user's key");
+    assert!(other.users[0].local_mounts.is_empty());
+}
+
+#[test]
+fn local_mount_refusals_are_path_based() {
+    let mount = |source: &str, destination: &str| LocalMount {
+        source: text(source),
+        destination: text(destination),
+        access: Access::ReadWrite,
+    };
+    let mut source = definition(vec![], vec![installation()]);
+    source.cluster_definition.home_root_option = Some(text("/home"));
+    for path in ["", "/", "/absolute", "parent/../traversal"] {
+        source.cluster_definition.users[0].local_mounts = vec![mount(path, "dest")];
+        assert!(matches!(
+            source.resolve(),
+            Err(Error::InvalidLocalMountPath { .. })
+        ));
+        source.cluster_definition.users[0].local_mounts = vec![mount("src", path)];
+        assert!(matches!(
+            source.resolve(),
+            Err(Error::InvalidLocalMountPath { .. })
+        ));
+    }
+    for relative in ["source", "source/nested"] {
+        source.cluster_definition.users[0].local_mounts = vec![mount("source", relative)];
+        assert!(matches!(
+            source.resolve(),
+            Err(Error::LocalMountOverlap { .. })
+        ));
+    }
+    source.cluster_definition.users[0].local_mounts =
+        vec![mount("one", "dest/./here"), mount("two", "dest/here/")];
+    assert!(matches!(
+        source.resolve(),
+        Err(Error::DuplicateLocalMountDestination { .. })
+    ));
+    let user = &mut source.cluster_definition.users[0];
+    user.synchronization_vector = vec![Synchronization {
+        master: text("zeus"),
+        replica: text("zeus"),
+        tree: text("code"),
+    }];
+    user.local_mounts = vec![mount("archive", "code/nested")];
+    assert!(matches!(
+        source.resolve(),
+        Err(Error::SynchronizedLocalMountDestination { .. })
+    ));
 }

@@ -40,7 +40,7 @@ impl<Value: Canonicalizing> Canonicalizing for Vec<Value> {
 }
 
 macro_rules! records {
-    ($writer:ident; $($record:ident { $($field:ident),* $(,)? } $([$new:ident = $value:expr])?),+ $(,)?) => {$(
+    ($writer:ident; $($record:ident { $($field:ident),* $(,)? } $([$new:ident = $value:expr])*),+ $(,)?) => {$(
         impl Canonicalizing for $writer::$record {
             type Canonical = canonical::$record;
 
@@ -48,7 +48,7 @@ macro_rules! records {
                 let $writer::$record { $($field),* } = self;
                 canonical::$record {
                     $($field: $field.canonicalize(),)*
-                    $($new: $value,)?
+                    $($new: $value,)*
                 }
             }
         }
@@ -75,7 +75,7 @@ macro_rules! common_definition {
         records!($writer;
             HorizonDefinition { horizon_configuration, cluster_definition },
             HorizonConfiguration { generic_nodes, domain_configuration },
-            ClusterDefinition { cluster_name, cluster_nodes, generic_node_names, users, domains, cluster_trust },
+            ClusterDefinition { cluster_name, cluster_nodes, generic_node_names, users, domains, cluster_trust } [home_root_option = None],
             DomainConfiguration { string, domain_name_vector },
             DomainDefinition { domain_name, domain_provider },
             ClusterTrust { magnitude, cluster_trust_entry_vector, node_trust_entry_vector, user_trust_entry_vector },
@@ -172,7 +172,7 @@ records!(writer_019;
     UserDefinition {
         user_name, user_role, magnitude, keyboard, style, github_id_option, boolean_option,
         user_pub_key_vector, editor_option, text_size_option, synchronization_vector,
-    },
+    } [local_mounts = Vec::new()],
     Synchronization { master, replica, tree },
     BatteryPowerPolicy { low, critical, action, critical_power_action },
 );
@@ -192,6 +192,6 @@ records!(writer_020;
     UserDefinition {
         user_name, user_role, magnitude, keyboard, style, github_id_option, boolean_option,
         user_pub_key_vector, editor_option, text_size_option,
-    } [synchronization_vector = Vec::new()],
+    } [synchronization_vector = Vec::new()] [local_mounts = Vec::new()],
 );
 variants!(writer_020; MotherBoard { Undefined });
