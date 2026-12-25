@@ -1,3 +1,15 @@
+# 0.26.0 — the new Ethos reader
+
+`NodeVariant::Live` carries the declared `Live` type in Rust; it keeps
+the same position, archive and authored spelling, `Live.{}`. The
+installation form is unchanged. Generate with Ethos Zero 54.0.0 and
+use Datom Codec 0.43.0. Paths and other strings that can stand bare
+must no longer be put in guillemets.
+
+Use this reader with the matching Lojix and the Goldragon input of the
+pti2 train. Do not publish the normalized data while it still pins the
+previous, narrower reader.
+
 # 0.25.2 — UsageBeat replaces FlowHeartbeat
 
 `UsageBeat` renames the existing user capability in the same archive

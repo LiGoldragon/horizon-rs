@@ -103,9 +103,9 @@ Signal
   ; an installed node's bootloader, disks and swap devices
   Installation.{ Bootloader ⟦DiskLayout⟧ ⟦SwapDevice⟧ }
   ; a live node carries no persistent layout
-  LiveDefinition.{}
+  Live.{}
   ; whether a node runs live or installed
-  NodeVariant.[ Live.LiveDefinition Installation.Installation ]
+  NodeVariant.[ Live Installation ]
   ; a node's Yggdrasil public key, address and subnet
   YggdrasilKey.{ YggPubKey YggAddress YggSubnet }
   ; a node's SSH, Nix signing and Yggdrasil keys

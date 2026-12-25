@@ -108,6 +108,12 @@ macro_rules! variants {
 
 macro_rules! common_definition {
     ($writer:ident $(, $battery:ident($policy:ident))?) => {
+        impl Canonicalizing<canonical::Live> for $writer::LiveDefinition {
+            fn canonicalize(self) -> canonical::Live {
+                let $writer::LiveDefinition {} = self;
+                canonical::Live {}
+            }
+        }
         records!($writer;
             HorizonDefinition { horizon_configuration, cluster_definition },
             HorizonConfiguration { generic_nodes, domain_configuration }
@@ -126,7 +132,6 @@ macro_rules! common_definition {
                 node_environment, node_network, node_keys, boolean_option, capabilities,
                 fixed_location_option,
             },
-            LiveDefinition {},
             Installation { bootloader, disk_layout_vector, swap_device_vector },
             DiskLayout { device_path, mount_path, fs_type, string_vector },
             SwapDevice { device_path, integer_option },

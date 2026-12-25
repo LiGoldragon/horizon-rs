@@ -158,7 +158,7 @@ fn node(
 fn graphical_live() -> NodeDefinition {
     node(
         "live-install",
-        NodeVariant::Live(LiveDefinition {}),
+        NodeVariant::Live(Live {}),
         metal(),
         vec![
             NodeCapability::Graphical(NoSettings {}),
@@ -171,7 +171,7 @@ fn graphical_live() -> NodeDefinition {
 fn minimal_live() -> NodeDefinition {
     NodeDefinition {
         node_name: text("live-install-minimal"),
-        node_variant: NodeVariant::Live(LiveDefinition {}),
+        node_variant: NodeVariant::Live(Live {}),
         first_magnitude: Magnitude::Min,
         second_magnitude: Magnitude::Min,
         machine_definition: metal(),
@@ -233,7 +233,7 @@ fn installation() -> NodeDefinition {
 fn local_vm() -> NodeDefinition {
     node(
         "mercury",
-        NodeVariant::Live(LiveDefinition {}),
+        NodeVariant::Live(Live {}),
         MachineDefinition::VirtualMachine(VirtualMachine_Data {
             virtual_machine_host: VirtualMachineHost::Cluster(Cluster_Data {
                 node_name: text("zeus"),
@@ -250,7 +250,7 @@ fn local_vm() -> NodeDefinition {
 fn external_vm() -> NodeDefinition {
     node(
         "doris",
-        NodeVariant::Live(LiveDefinition {}),
+        NodeVariant::Live(Live {}),
         MachineDefinition::VirtualMachine(VirtualMachine_Data {
             virtual_machine_host: VirtualMachineHost::External(External_Data {
                 string: text("digitalocean-fra1"),
