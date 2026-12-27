@@ -1,3 +1,20 @@
+# 0.26.0 — Per-user microphone volume setters
+
+`UserDefinition` adds a required twelfth position, `MicrophoneVolumeSetters`,
+a vector of `ProgramName` strings. Append the declared program list to each
+authored user row, or `[]` when no Pulse program is allowed to set microphone
+volume. The first eleven positions and router definitions do not change.
+Projection emits `users[*].microphoneVolumeSetters` as a list of strings,
+including an empty list.
+
+The nested archived `UserDefinition` layout changes. An enclosing store must
+read existing records with its original writer layout, convert users with an
+empty list, and re-archive them in the new format. An explicit list can come
+from separately migrated authored cluster data, not from the account name.
+The existing frozen Horizon 0.19 and 0.20 standalone artifact converters
+supply an empty list; their formats and provenance contract are unchanged.
+Ordinary Datom decoding still requires every position.
+
 # 0.25.2 — UsageBeat replaces FlowHeartbeat
 
 `UsageBeat` renames the existing user capability in the same archive

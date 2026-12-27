@@ -295,6 +295,7 @@ fn definition(selected: Vec<String>, local_nodes: Vec<NodeDefinition>) -> Horizo
                 editor_option: Some(Editor::Emacs),
                 text_size_option: Some(TextSize::Large),
                 synchronization_vector: vec![],
+                microphone_volume_setters: MicrophoneVolumeSetters(vec![]),
             }]),
             domains: Domains(vec![DomainDefinition {
                 domain_name: text("goldragon.criome.net"),

@@ -446,6 +446,7 @@ pub struct User {
     pub fast_repeat: Option<bool>,
     pub public_keys: Vec<UserPubKeyView>,
     pub synchronizations: Vec<SynchronizationView>,
+    pub microphone_volume_setters: Vec<String>,
     pub editor: Option<String>,
     pub text_size: Option<String>,
     pub has_public_key: bool,

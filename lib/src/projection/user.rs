@@ -140,6 +140,12 @@ impl UserProjection for UserDefinition {
                     tree: synchronization.tree.0.clone(),
                 })
                 .collect(),
+            microphone_volume_setters: self
+                .microphone_volume_setters
+                .0
+                .iter()
+                .map(|program| program.0.clone())
+                .collect(),
             role: self.user_role.name().into(),
             size,
             trust: trust.name().into(),

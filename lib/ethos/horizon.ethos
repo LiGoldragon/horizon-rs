@@ -165,11 +165,14 @@ Signal
   ; a user's entry for one node: the node, the user's SSH key and GPG
   ; keygrip there, and what the user runs there
   UserPubKey.{ NodeName SshPubKey Keygrip ⟦UserCapability⟧ }
-  ; a user: name, role, size, keyboard, style, GitHub id, fast key repeat,
-  ; per-node entries, editor, text size
   Tree.String
   Synchronization.{ Master.NodeName Replica.NodeName Tree }
-  UserDefinition.{ UserName UserRole Magnitude Keyboard Style Option<GithubId> Option<Boolean> ⟦UserPubKey⟧ Option<Editor> Option<TextSize> ⟦Synchronization⟧ }
+  ProgramName.String
+  MicrophoneVolumeSetters.⟦ProgramName⟧
+  ; a user: name, role, size, keyboard, style, GitHub id, fast key repeat,
+  ; per-node entries, editor, text size, synchronization, programs allowed
+  ; to set microphone volume over Pulse
+  UserDefinition.{ UserName UserRole Magnitude Keyboard Style Option<GithubId> Option<Boolean> ⟦UserPubKey⟧ Option<Editor> Option<TextSize> ⟦Synchronization⟧ MicrophoneVolumeSetters }
   Users.⟦UserDefinition⟧
   ; a public domain and who serves its DNS
   DomainDefinition.{ DomainName DomainProvider }

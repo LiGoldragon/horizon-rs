@@ -210,7 +210,7 @@ records!(writer_019;
     UserDefinition {
         user_name, user_role, magnitude, keyboard, style, github_id_option, boolean_option,
         user_pub_key_vector, editor_option, text_size_option, synchronization_vector,
-    },
+    } [microphone_volume_setters = canonical::MicrophoneVolumeSetters(Vec::new())],
     Synchronization { master, replica, tree },
     BatteryPowerPolicy { low, critical, action, critical_power_action },
 );
@@ -220,5 +220,6 @@ records!(writer_020;
     UserDefinition {
         user_name, user_role, magnitude, keyboard, style, github_id_option, boolean_option,
         user_pub_key_vector, editor_option, text_size_option,
-    } [synchronization_vector = Vec::new()],
+    } [synchronization_vector = Vec::new()]
+      [microphone_volume_setters = canonical::MicrophoneVolumeSetters(Vec::new())],
 );
