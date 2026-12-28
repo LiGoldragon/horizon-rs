@@ -113,7 +113,7 @@ macro_rules! common_definition {
             HorizonConfiguration { generic_nodes, domain_configuration }
                 [media_center_configuration_option = None]
                 [home_root_option = None],
-            ClusterDefinition { cluster_name, cluster_nodes, generic_node_names, users, domains, cluster_trust },
+            ClusterDefinition { cluster_name, cluster_nodes, generic_node_names, users, domains, cluster_trust } [home_root_option = None],
             DomainConfiguration { string, domain_name_vector },
             DomainDefinition { domain_name, domain_provider },
             ClusterTrust { magnitude, cluster_trust_entry_vector, node_trust_entry_vector, user_trust_entry_vector },
@@ -210,7 +210,8 @@ records!(writer_019;
     UserDefinition {
         user_name, user_role, magnitude, keyboard, style, github_id_option, boolean_option,
         user_pub_key_vector, editor_option, text_size_option, synchronization_vector,
-    } [microphone_volume_setters = canonical::MicrophoneVolumeSetters(Vec::new())],
+    } [microphone_volume_setters = canonical::MicrophoneVolumeSetters(Vec::new())]
+      [local_mounts = canonical::LocalMounts(Vec::new())],
     Synchronization { master, replica, tree },
     BatteryPowerPolicy { low, critical, action, critical_power_action },
 );
@@ -221,5 +222,6 @@ records!(writer_020;
         user_name, user_role, magnitude, keyboard, style, github_id_option, boolean_option,
         user_pub_key_vector, editor_option, text_size_option,
     } [synchronization_vector = Vec::new()]
-      [microphone_volume_setters = canonical::MicrophoneVolumeSetters(Vec::new())],
+      [microphone_volume_setters = canonical::MicrophoneVolumeSetters(Vec::new())]
+      [local_mounts = canonical::LocalMounts(Vec::new())],
 );

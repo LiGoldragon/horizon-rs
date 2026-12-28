@@ -296,6 +296,7 @@ fn definition(selected: Vec<String>, local_nodes: Vec<NodeDefinition>) -> Horizo
                 text_size_option: Some(TextSize::Large),
                 synchronization_vector: vec![],
                 microphone_volume_setters: MicrophoneVolumeSetters(vec![]),
+                local_mounts: LocalMounts(vec![]),
             }]),
             domains: Domains(vec![DomainDefinition {
                 domain_name: text("goldragon.criome.net"),
@@ -316,6 +317,7 @@ fn definition(selected: Vec<String>, local_nodes: Vec<NodeDefinition>) -> Horizo
                     magnitude: Magnitude::Max,
                 }],
             },
+            home_root_option: None,
         },
     }
 }
@@ -451,7 +453,10 @@ fn frozen_datom_with_a_motherboard_preserves_the_hardware_positions() {
         let with_motherboard = format!(
             "{{ 16 Some.ThinkPadT14Gen5Intel Some.{motherboard} Some.12 Some.32 Some.home-lab }}"
         );
-        let frozen = current
+        let frozen_cluster = current
+            .strip_suffix(" None } }")
+            .expect("the current cluster has its trailing HomeRoot");
+        let frozen = format!("{frozen_cluster} }} }}")
             .replacen(current_configuration, frozen_configuration, 1)
             .replacen(without_motherboard, &with_motherboard, 1);
         let provenance = [ArtifactProvenance {

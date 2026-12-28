@@ -447,6 +447,8 @@ pub struct User {
     pub public_keys: Vec<UserPubKeyView>,
     pub synchronizations: Vec<SynchronizationView>,
     pub microphone_volume_setters: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub local_mounts: Vec<LocalMountView>,
     pub editor: Option<String>,
     pub text_size: Option<String>,
     pub has_public_key: bool,
@@ -471,6 +473,14 @@ pub struct User {
     pub ssh_public_key: Option<String>,
     pub extra_groups: Vec<String>,
     pub enable_linger: bool,
+}
+
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalMountView {
+    pub source: String,
+    pub destination: String,
+    pub writable: bool,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]

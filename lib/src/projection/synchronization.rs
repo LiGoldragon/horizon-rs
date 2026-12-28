@@ -139,8 +139,9 @@ mod tests {
     use super::{Error, SynchronizationSshAuthorizing};
     use crate::projection::user::{UserProjection, Viewpoint};
     use crate::{
-        Keyboard, Keygrip, Magnitude, Master, MicrophoneVolumeSetters, NodeName, Replica,
-        SshPubKey, Style, Synchronization, Tree, UserDefinition, UserName, UserPubKey, UserRole,
+        Keyboard, Keygrip, LocalMounts, Magnitude, Master, MicrophoneVolumeSetters, NodeName,
+        Replica, SshPubKey, Style, Synchronization, Tree, UserDefinition, UserName, UserPubKey,
+        UserRole,
     };
 
     #[test]
@@ -163,6 +164,7 @@ mod tests {
             text_size_option: None,
             synchronization_vector: vec![],
             microphone_volume_setters: MicrophoneVolumeSetters(vec![]),
+            local_mounts: LocalMounts(vec![]),
         };
         let master = definition
             .project_from(

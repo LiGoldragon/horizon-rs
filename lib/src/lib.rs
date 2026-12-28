@@ -37,6 +37,7 @@ mod portable_tests {
                     node_trust_entry_vector: vec![],
                     user_trust_entry_vector: vec![],
                 },
+                home_root_option: None,
             },
         };
         let bytes =

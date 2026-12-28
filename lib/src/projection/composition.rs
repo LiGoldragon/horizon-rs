@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::error::Error;
 use super::home::HomeLocating;
+use super::local_mounts::LocalMountsProjecting;
 use super::media_center::MediaCentersProjecting;
 use super::node::{NodeCatalogue, NodeDefinitions, NodeGraph, NodeProjection};
 use super::synchronization::SynchronizationsValidating;
@@ -81,13 +82,16 @@ impl Projecting for HorizonDefinition {
         nodes.validate_headroom()?;
         nodes.validate_memory_ceiling()?;
         nodes.validate_battery_care()?;
-        let home_root = self.horizon_configuration.home_root_option.as_ref();
+        let local_root = self.cluster_definition.home_root_option.as_ref();
+        let home_root = local_root.or(self.horizon_configuration.home_root_option.as_ref());
         if let Some(home_root) = home_root {
             home_root.validate()?;
         }
-        let media_centers = self
-            .horizon_configuration
-            .media_centers(&nodes, &self.cluster_definition.users)?;
+        let media_centers = self.horizon_configuration.media_centers(
+            &nodes,
+            &self.cluster_definition.users,
+            home_root,
+        )?;
         let trust = &self.cluster_definition.cluster_trust;
         nodes.retain(|name, definition| {
             !matches!(
@@ -107,6 +111,13 @@ impl Projecting for HorizonDefinition {
             .first()
             .map(|domain| domain.0.clone())
             .unwrap_or_else(|| format!("{}.criome.net", self.cluster_definition.cluster_name.0));
+        let accounts = self
+            .cluster_definition
+            .users
+            .0
+            .iter()
+            .map(|user| Ok((user, user.project_local_mounts(local_root)?)))
+            .collect::<Result<Vec<_>, Error>>()?;
         let mut users_by_node = BTreeMap::new();
         for (name, definition) in &nodes {
             let mut node = definition.project_in(&nodes, media_centers.get(name))?;
@@ -122,15 +133,17 @@ impl Projecting for HorizonDefinition {
                 size: &node.size,
                 home_root,
             };
-            let users = self
-                .cluster_definition
-                .users
-                .0
+            let users = accounts
                 .iter()
-                .filter_map(|user| {
+                .filter_map(|(user, mounts)| {
                     let granted = trust.user_trust(&user.user_name.0);
-                    (!matches!(granted, Magnitude::Zero))
-                        .then(|| user.project_from(granted, &viewpoint))
+                    (!matches!(granted, Magnitude::Zero)).then(|| {
+                        let mut projected = user.project_from(granted, &viewpoint)?;
+                        if projected.has_public_key {
+                            projected.local_mounts.clone_from(mounts);
+                        }
+                        Ok(projected)
+                    })
                 })
                 .collect::<Result<Vec<User>, _>>()?;
             users_by_node.insert(name.clone(), users);

@@ -5,13 +5,14 @@ use std::collections::BTreeMap;
 use super::home::{HomeLocating, HomePathValidating};
 use super::names::Named;
 use super::{Error, NodeDefinitions};
-use crate::{HorizonConfiguration, MediaCenter, MediaCenterView, NodeCapability, Users};
+use crate::{HomeRoot, HorizonConfiguration, MediaCenter, MediaCenterView, NodeCapability, Users};
 
 pub(crate) trait MediaCentersProjecting {
     fn media_centers(
         &self,
         nodes: &NodeDefinitions,
         users: &Users,
+        home_root: Option<&HomeRoot>,
     ) -> Result<BTreeMap<String, MediaCenterView>, Error>;
 }
 
@@ -20,6 +21,7 @@ impl MediaCentersProjecting for HorizonConfiguration {
         &self,
         nodes: &NodeDefinitions,
         users: &Users,
+        home_root: Option<&HomeRoot>,
     ) -> Result<BTreeMap<String, MediaCenterView>, Error> {
         let mut centers = BTreeMap::new();
         let directory = self
@@ -48,7 +50,7 @@ impl MediaCentersProjecting for HorizonConfiguration {
             }
             let (Some(settings), Some(home_root), Some(directory)) = (
                 self.media_center_configuration_option.as_ref(),
-                self.home_root_option.as_ref(),
+                home_root,
                 directory,
             ) else {
                 return Err(Error::UnconfiguredMediaCenter { node: name.clone() });

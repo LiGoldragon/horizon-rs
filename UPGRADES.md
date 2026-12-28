@@ -1,3 +1,18 @@
+# 0.27.0 — Local mounts alongside microphone setters
+
+Append `LocalMounts` as UserDefinition position 13, after microphone
+setters. Restore the optional cluster HomeRoot as ClusterDefinition
+position 7; it overrides the Horizon configuration default. A user
+declaring mounts supplies the cluster root. A mount is two Home-relative
+paths and `ReadOnly` or `ReadWrite`. The resolved absolute source,
+destination and writable flag are projected only on the user's keyed
+nodes, as with the 0.23.4 mounts reader.
+
+The archived typed Horizon layout changes. A containing store reads
+with the original writer before re-archiving. Writers that had no mounts
+or cluster root supply an empty vector and no root. The migrated authored
+definition carries each explicit declaration.
+
 # 0.26.0 — Per-user microphone volume setters
 
 `UserDefinition` adds a required twelfth position, `MicrophoneVolumeSetters`,

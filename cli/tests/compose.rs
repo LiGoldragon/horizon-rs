@@ -35,6 +35,7 @@ fn composer_materializes_one_validated_definition_from_two_explicit_files() {
             node_trust_entry_vector: Vec::new(),
             user_trust_entry_vector: Vec::new(),
         },
+        home_root_option: None,
     };
     std::fs::write(
         &configuration_path,

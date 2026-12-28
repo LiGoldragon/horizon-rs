@@ -146,6 +146,7 @@ impl UserProjection for UserDefinition {
                 .iter()
                 .map(|program| program.0.clone())
                 .collect(),
+            local_mounts: Vec::new(),
             role: self.user_role.name().into(),
             size,
             trust: trust.name().into(),

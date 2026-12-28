@@ -169,10 +169,14 @@ Signal
   Synchronization.{ Master.NodeName Replica.NodeName Tree }
   ProgramName.String
   MicrophoneVolumeSetters.⟦ProgramName⟧
+  Access.[ ReadOnly ReadWrite ]
+  ; source and destination relative to the same user's home
+  LocalMount.{ Source.HomePath Destination.HomePath Access }
+  LocalMounts.⟦LocalMount⟧
   ; a user: name, role, size, keyboard, style, GitHub id, fast key repeat,
   ; per-node entries, editor, text size, synchronization, programs allowed
-  ; to set microphone volume over Pulse
-  UserDefinition.{ UserName UserRole Magnitude Keyboard Style Option<GithubId> Option<Boolean> ⟦UserPubKey⟧ Option<Editor> Option<TextSize> ⟦Synchronization⟧ MicrophoneVolumeSetters }
+  ; to set microphone volume over Pulse, and local mounts
+  UserDefinition.{ UserName UserRole Magnitude Keyboard Style Option<GithubId> Option<Boolean> ⟦UserPubKey⟧ Option<Editor> Option<TextSize> ⟦Synchronization⟧ MicrophoneVolumeSetters LocalMounts }
   Users.⟦UserDefinition⟧
   ; a public domain and who serves its DNS
   DomainDefinition.{ DomainName DomainProvider }
@@ -190,7 +194,7 @@ Signal
   DomainConfiguration.{ String ⟦DomainName⟧ }
   ; a cluster: name, local nodes, selected generic node names, users,
   ; domains, trust
-  ClusterDefinition.{ ClusterName ClusterNodes GenericNodeNames Users Domains ClusterTrust }
+  ClusterDefinition.{ ClusterName ClusterNodes GenericNodeNames Users Domains ClusterTrust Option<HomeRoot> }
   ; the generic node catalogue and the domain settings
   HomeRoot.String
   HomePath.String

@@ -5,6 +5,7 @@ mod composition;
 mod decoding;
 mod error;
 mod home;
+mod local_mounts;
 mod media_center;
 mod names;
 mod node;

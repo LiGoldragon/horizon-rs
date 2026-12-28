@@ -63,6 +63,29 @@ pub enum Error {
     InvalidHomeRoot(String),
     #[error("user name is not one component of a Home path: {0:?}")]
     InvalidUserHome(String),
+    #[error("user {0:?} declares local mounts without a cluster HomeRoot")]
+    MissingLocalMountHomeRoot(String),
+    #[error("user {user:?} has an invalid home-relative local mount path {path:?}")]
+    InvalidLocalMountPath { user: String, path: String },
+    #[error("user {user:?} local mount paths overlap: {source_path:?} and {destination:?}")]
+    LocalMountOverlap {
+        user: String,
+        source_path: std::path::PathBuf,
+        destination: std::path::PathBuf,
+    },
+    #[error("user {user:?} has duplicate local mount destination {destination:?}")]
+    DuplicateLocalMountDestination {
+        user: String,
+        destination: std::path::PathBuf,
+    },
+    #[error(
+        "user {user:?} local mount destination {destination:?} is inside synchronized tree {tree:?}"
+    )]
+    SynchronizedLocalMountDestination {
+        user: String,
+        destination: std::path::PathBuf,
+        tree: String,
+    },
     #[cfg(feature = "datom")]
     #[error("datom: {0:?}")]
     Datom(datom_codec::Error),
