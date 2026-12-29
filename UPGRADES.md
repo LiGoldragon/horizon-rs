@@ -1,3 +1,10 @@
+# 0.28.1 — Logos
+
+The Horizon declaration moves to `lib/logos/horizon.logos` and uses
+Logos Zero 55.0.0. The generated Rust, public names, and contract digest
+are unchanged from 0.28.0. No authored data migration is needed for this
+rename.
+
 # 0.28.0 — Ethos Zero 54.0.1 and the shared Signal pin
 
 Horizon uses Ethos Zero 54.0.1, Datom Codec 0.43.0, Protos 0.38.0,

@@ -20,7 +20,7 @@ they do not infer roles from names. `MachineDefinition` distinguishes Metal,
 cluster-hosted VMs, and explicitly externally hosted VMs. The old Pod machine
 was a VM guest and maps to `VirtualMachine`, never Container.
 
-The generated Rust types are produced from `lib/ethos/horizon.ethos` using the
-pinned Ethos generator. The contract suite round-trips the full network,
+The generated Rust types are produced from `lib/logos/horizon.logos` using the
+pinned Logos generator. The contract suite round-trips the full network,
 service, machine, user, domain, trust, and installation payload and exercises
 generic-node selection, collisions, VM host validation, and composition.

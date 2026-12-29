@@ -11,7 +11,7 @@ the validated one-file `HorizonDefinition`. `HorizonDefinition::project(node)`
 resolves only selected generic names before producing the selected projection.
 
 The generated source in `lib/src/generated/` comes only from
-`lib/ethos/horizon.ethos` through the pinned Ethos generator. Do not edit it
+`lib/logos/horizon.logos` through the pinned Logos generator. Do not edit it
 by hand. `MachineSpecies::Pod` migrated to `VirtualMachine`; there is no
 Container variant. Live definitions have no persistent layout, while keyboard
 and compressed swap remain node environment facts for both variants.

@@ -166,21 +166,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
 
 [[package]]
-name = "ethos-zero"
-version = "54.0.1"
-source = "git+https://github.com/LiGoldragon/ethos-zero?rev=6beaf1d3ae801387d1f91b524ad7a94b8940ad2a#6beaf1d3ae801387d1f91b524ad7a94b8940ad2a"
-dependencies = [
- "datom-codec",
- "fnv",
- "prettyplease",
- "proc-macro2",
- "protos",
- "quote",
- "rkyv",
- "syn 3.0.5",
-]
-
-[[package]]
 name = "fnv"
 version = "1.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -224,7 +209,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "horizon-cli"
-version = "0.28.0"
+version = "0.28.1"
 dependencies = [
  "clap",
  "datom-codec",
@@ -235,10 +220,10 @@ dependencies = [
 
 [[package]]
 name = "horizon-lib"
-version = "0.28.0"
+version = "0.28.1"
 dependencies = [
  "datom-codec",
- "ethos-zero",
+ "logos-zero",
  "protos",
  "rkyv",
  "serde",
@@ -278,6 +263,21 @@ dependencies = [
  "cfg-if",
  "futures-util",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "logos-zero"
+version = "55.0.0"
+source = "git+https://github.com/LiGoldragon/logos-zero?rev=750804a0b434367d558c5fd5ab0a198effc6ccd2#750804a0b434367d558c5fd5ab0a198effc6ccd2"
+dependencies = [
+ "datom-codec",
+ "fnv",
+ "prettyplease",
+ "proc-macro2",
+ "protos",
+ "quote",
+ "rkyv",
+ "syn 3.0.5",
 ]
 
 [[package]]

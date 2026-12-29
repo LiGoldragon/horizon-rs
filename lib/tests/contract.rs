@@ -440,11 +440,11 @@ fn frozen_datom_with_a_motherboard_preserves_the_hardware_positions() {
     assert!(current.contains(without_motherboard), "{current}");
     for (revision, motherboard) in [
         (
-            include_str!("../ethos/legacy/writer_019.revision"),
+            include_str!("../logos/legacy/writer_019.revision"),
             "Ondyfaind",
         ),
         (
-            include_str!("../ethos/legacy/writer_020.revision"),
+            include_str!("../logos/legacy/writer_020.revision"),
             "Undefined",
         ),
     ] {

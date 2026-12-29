@@ -9,7 +9,7 @@ serde      = { version = "1", features = ["derive"] }
 serde_json = "1"
 protos = { git = "https://github.com/LiGoldragon/protos", rev = "ad0264ba8929758e43fd0be1cf2d79a893326d4a" }
 datom-codec = { git = "https://github.com/LiGoldragon/datom-codec", rev = "af2c61709a13ed0d6b1b708ad7ac230918fb415b", features = ["rkyv"] }
-ethos-zero = { git = "https://github.com/LiGoldragon/ethos-zero", rev = "6beaf1d3ae801387d1f91b524ad7a94b8940ad2a" }
+logos-zero = { git = "https://github.com/LiGoldragon/logos-zero", rev = "750804a0b434367d558c5fd5ab0a198effc6ccd2" }
 signal = { git = "https://github.com/LiGoldragon/signal", rev = "96e32521f36ea84992d21f12369a21605502f339", default-features = false }
 thiserror  = "2"
 clap       = { version = "4", features = ["derive"] }

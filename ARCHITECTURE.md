@@ -1,6 +1,6 @@
 # Architecture
 
-The Ethos declaration defines the wire contract and generates public Rust
+The Logos declaration defines the wire contract and generates public Rust
 Datom types. `projection` owns typed decoding, deterministic composition,
 generic-node resolution, VM validation, trust filtering, and JSON-ready
 projection. `horizon-compose` materializes the sole consumer artifact from

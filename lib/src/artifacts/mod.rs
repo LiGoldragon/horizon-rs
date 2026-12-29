@@ -105,8 +105,8 @@ impl TryFrom<WriterRevision<'_>> for FrozenWriter {
     type Error = ConversionError;
 
     fn try_from(revision: WriterRevision<'_>) -> Result<Self, Self::Error> {
-        const RUNNING: &str = include_str!("../../ethos/legacy/writer_019.revision");
-        const PUBLIC: &str = include_str!("../../ethos/legacy/writer_020.revision");
+        const RUNNING: &str = include_str!("../../logos/legacy/writer_019.revision");
+        const PUBLIC: &str = include_str!("../../logos/legacy/writer_020.revision");
         match revision.0 {
             RUNNING => Ok(Self::Running019),
             PUBLIC => Ok(Self::Public020),
