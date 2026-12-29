@@ -11,7 +11,7 @@ fn main() {
         .generate()
         .unwrap_or_else(|_| panic!("generate Library"));
     assert_eq!(
-        generated,
+        generated.rust,
         std::fs::read_to_string(root.join("src/generated/horizon.rs")).expect("generated")
     );
 }

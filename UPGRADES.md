@@ -1,3 +1,20 @@
+# 0.28.0 — Ethos Zero 54.0.1 and the shared Signal pin
+
+Horizon uses Ethos Zero 54.0.1, Datom Codec 0.43.0, Protos 0.38.0,
+and Signal 20.0.0. The generated Rust now exports `horizon_lib::DIGEST`.
+Downstream contracts that import Horizon types must use the matching
+Signal revision; rebuild the Lojix daemon and clients together for the
+coordinated wire upgrade.
+
+The `Installation` arm now uses the bare declared type in Ethos. The Rust
+variant still carries `Installation`, and the `Live` variant still carries
+`LiveDefinition`. The authored Horizon record positions are unchanged,
+including the microphone setters at user position 12.
+
+The upgraded Datom Codec rejects guillemets around a string that can
+stand bare. Write `node-name` or `/absolute/path` bare; keep guillemets
+where needed. Protos now reports an unclosed delimiter by name.
+
 # 0.26.0 — Per-user microphone volume setters
 
 `UserDefinition` adds a required twelfth position, `MicrophoneVolumeSetters`,

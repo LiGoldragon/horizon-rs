@@ -105,7 +105,7 @@ Signal
   ; a live node carries no persistent layout
   LiveDefinition.{}
   ; whether a node runs live or installed
-  NodeVariant.[ Live.LiveDefinition Installation.Installation ]
+  NodeVariant.[ Live.LiveDefinition Installation ]
   ; a node's Yggdrasil public key, address and subnet
   YggdrasilKey.{ YggPubKey YggAddress YggSubnet }
   ; a node's SSH, Nix signing and Yggdrasil keys

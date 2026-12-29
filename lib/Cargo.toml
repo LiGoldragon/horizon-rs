@@ -1,6 +1,6 @@
 [package]
 name    = "horizon-lib"
-version = "0.26.0"
+version = "0.28.0"
 edition = "2024"
 build = "build.rs"
 autotests = false
@@ -16,6 +16,7 @@ datom = ["dep:protos"]
 serde      = { workspace = true }
 protos = { workspace = true, optional = true }
 datom-codec = { workspace = true }
+signal = { workspace = true }
 rkyv = { version = "0.8", default-features = false, features = ["std", "bytecheck", "little_endian", "pointer_width_32", "unaligned"] }
 thiserror  = { workspace = true }
 
