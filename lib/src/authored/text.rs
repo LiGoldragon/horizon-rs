@@ -127,7 +127,7 @@ impl HardwareTails for Datom {
         for node in self.nodes(scope) {
             if let Form::Struct(fields) = &node.form
                 && let Some(name) = fields.first()
-                && let (Form::Bare(name) | Form::String(name)) = &name.form
+                && let Form::Bare(name) | Form::String(name) = &name.form
                 && let Some(added) = parts.get(name)
                 && let Some(hardware) = node.hardware()
             {

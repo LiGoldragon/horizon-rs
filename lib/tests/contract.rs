@@ -1975,7 +1975,7 @@ fn authored_hardware_projects_only_node_parts_and_remains_in_the_authored_round_
             .as_object()
             .unwrap()
             .values()
-            .all(|v| v == &false)
+            .all(|v| v.as_bool() == Some(false))
     );
     assert!(
         projected["node"]["capabilities"]
