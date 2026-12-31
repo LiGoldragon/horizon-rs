@@ -1991,41 +1991,45 @@ fn authored_hardware_projects_only_node_parts_and_remains_in_the_authored_round_
 }
 
 #[test]
-fn absent_and_explicit_none_keep_the_exact_predecessor_write_shape() {
+fn only_an_omitted_hardware_tail_keeps_the_exact_predecessor_shape() {
     let legacy_cluster = HARDWARE_CLUSTER.replace(" Some.[ fixture-added ]", "");
     let legacy = format!("{{ {OLD_HARDWARE_CONFIG} {legacy_cluster} }}");
     let legacy = HorizonDefinition::decode(&legacy).unwrap();
     let canonical = legacy.datomize(vec![]).protosize().compact();
 
-    let explicit_config = "{ [] { criome [] } None None None }";
-    let explicit_cluster = HARDWARE_CLUSTER.replace("Some.[ fixture-added ]", "None");
-    let explicit = format!("{{ {explicit_config} {explicit_cluster} }}");
-    for text in [&canonical, &explicit] {
-        let authored = AuthoredHorizonDefinition::decode(text).unwrap();
-        assert!(!authored.has_hardware_data());
-        assert_eq!(authored.datomize(vec![]).protosize().compact(), canonical);
-        assert_eq!(HorizonDefinition::from(authored.clone()), legacy);
-        assert!(
-            authored
-                .project("atlas")
-                .unwrap()
-                .node
-                .video_decoders
-                .is_none()
-        );
-    }
+    let authored = AuthoredHorizonDefinition::decode(&canonical).unwrap();
+    assert!(!authored.has_hardware_data());
+    assert_eq!(authored.datomize(vec![]).protosize().compact(), canonical);
+    assert_eq!(HorizonDefinition::from(authored.clone()), legacy);
+    assert!(
+        authored
+            .project("atlas")
+            .unwrap()
+            .node
+            .video_decoders
+            .is_none()
+    );
 
     for bad in [
-        explicit.replace("None None None }", "None None None None }"),
-        explicit.replace(
-            "Some.fixture-model None None None None",
+        format!("{{ {{ [] {{ criome [] }} None None None }} {legacy_cluster} }}"),
+        format!(
+            "{{ {OLD_HARDWARE_CONFIG} {} }}",
+            HARDWARE_CLUSTER.replace("Some.[ fixture-added ]", "None"),
+        ),
+        canonical.replace(
+            "Some.fixture-model None None None",
             "Some.fixture-model None None None None None",
         ),
-        explicit.replace(
-            "Some.fixture-model None None None None",
+        canonical.replace(
+            "Some.fixture-model None None None",
             "Some.fixture-model None None None []",
         ),
+        canonical.replace(
+            "Some.fixture-model None None None",
+            "Some.ThinkPadT14Gen5Intel None Some.12 Some.32 None",
+        ),
     ] {
+        assert_ne!(bad, canonical);
         assert!(AuthoredHorizonDefinition::decode(&bad).is_err(), "{bad}");
     }
 }

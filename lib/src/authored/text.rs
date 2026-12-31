@@ -134,7 +134,13 @@ impl HardwareTails for Datom {
         budget: &mut Budget,
     ) -> Result<Option<T>, Error> {
         match &mut self.form {
-            Form::Struct(fields) if Integer::try_from(fields.len()).ok() == Some(prefix + 1) => {
+            Form::Struct(fields)
+                if Integer::try_from(fields.len()).ok() == Some(prefix + 1)
+                    && matches!(
+                        fields.last().map(|field| &field.form),
+                        Some(Form::Variant(head, _)) if head.0 == "Some"
+                    ) =>
+            {
                 fields
                     .pop()
                     .expect("the optional tail is present")
