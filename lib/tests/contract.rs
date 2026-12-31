@@ -1964,6 +1964,10 @@ fn authored_hardware_projects_only_node_parts_and_remains_in_the_authored_round_
     let received = AuthoredHorizonDefinition::decode(&authored).expect("read composed proposal");
     assert_eq!(received, definition);
     assert!(HorizonDefinition::decode(&authored).is_err());
+    let wire = rkyv::to_bytes::<rkyv::rancor::Error>(&received).expect("archive authored proposal");
+    let received = rkyv::from_bytes::<AuthoredHorizonDefinition, rkyv::rancor::Error>(&wire)
+        .expect("restore authored proposal");
+    assert_eq!(received, definition);
     let projected = serde_json::to_value(received.project("atlas").expect("target")).unwrap();
     let flags = serde_json::json!({
         "av1": false, "h264": true, "hevc": true, "mjpeg": false, "mpeg2video": true,

@@ -27,38 +27,36 @@ pub struct AuthoredClusterDefinition {
     added_parts: NodeParts,
 }
 
-#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "datom",
-    derive(datom_codec::Datomizable, datom_codec::Compositional)
+#[derive(
+    rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash,
 )]
+struct HardwareAnnex {
+    hardware: Option<HardwareData>,
+    catalogue_parts: NodeParts,
+    cluster_parts: NodeParts,
+}
+
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AuthoredHorizonDefinition {
-    pub configuration: AuthoredHorizonConfiguration,
-    pub cluster: AuthoredClusterDefinition,
+    definition: HorizonDefinition,
+    // The owner signal carries both deployment requests and greetings in the
+    // same archive root. Keep the variable proposal facts out of that root.
+    #[rkyv(with = rkyv::with::AsBox)]
+    annex: HardwareAnnex,
 }
 
 impl From<HorizonDefinition> for AuthoredHorizonDefinition {
-    fn from(value: HorizonDefinition) -> Self {
+    fn from(definition: HorizonDefinition) -> Self {
         Self {
-            configuration: AuthoredHorizonConfiguration {
-                configuration: value.horizon_configuration,
-                hardware: None,
-                added_parts: BTreeMap::new(),
-            },
-            cluster: AuthoredClusterDefinition {
-                cluster: value.cluster_definition,
-                added_parts: BTreeMap::new(),
-            },
+            definition,
+            annex: HardwareAnnex::default(),
         }
     }
 }
 
 impl From<AuthoredHorizonDefinition> for HorizonDefinition {
     fn from(value: AuthoredHorizonDefinition) -> Self {
-        Self {
-            horizon_configuration: value.configuration.configuration,
-            cluster_definition: value.cluster.cluster,
-        }
+        value.definition
     }
 }
 
@@ -78,8 +76,15 @@ impl AuthoredHorizonComposing for AuthoredHorizonConfiguration {
             .clone()
             .compose(cluster.cluster.clone())?;
         Ok(AuthoredHorizonDefinition {
-            configuration: self,
-            cluster,
+            definition: HorizonDefinition {
+                horizon_configuration: self.configuration,
+                cluster_definition: cluster.cluster,
+            },
+            annex: HardwareAnnex {
+                hardware: self.hardware,
+                catalogue_parts: self.added_parts,
+                cluster_parts: cluster.added_parts,
+            },
         })
     }
 }
@@ -91,13 +96,13 @@ pub trait AuthoredHorizonProjecting {
 
 impl AuthoredHorizonProjecting for AuthoredHorizonDefinition {
     fn has_hardware_data(&self) -> bool {
-        self.configuration.hardware.is_some()
-            || !self.configuration.added_parts.is_empty()
-            || !self.cluster.added_parts.is_empty()
+        self.annex.hardware.is_some()
+            || !self.annex.catalogue_parts.is_empty()
+            || !self.annex.cluster_parts.is_empty()
     }
 
     fn project(&self, node: &str) -> Result<Horizon, Error> {
-        let mut view = HorizonDefinition::from(self.clone()).project(node)?;
+        let mut view = self.definition.project(node)?;
         if self.has_hardware_data() {
             view.node.video_decoders = Some(self.video_decoders(&view.node));
             for peer in view.ex_nodes.values_mut() {
@@ -115,7 +120,7 @@ trait HardwareProjecting {
 impl HardwareProjecting for AuthoredHorizonDefinition {
     fn video_decoders(&self, node: &Node) -> VideoDecoders {
         let mut video = VideoDecoders::default();
-        let Some(hardware) = &self.configuration.hardware else {
+        let Some(hardware) = &self.annex.hardware else {
             return video;
         };
         let model_parts = hardware
@@ -124,16 +129,16 @@ impl HardwareProjecting for AuthoredHorizonDefinition {
             .filter(|model| node.machine.hardware.model.as_ref() == Some(&model.model_name.0))
             .flat_map(|model| &model.part_name_vector);
         let added = if self
-            .cluster
-            .cluster
+            .definition
+            .cluster_definition
             .cluster_nodes
             .0
             .iter()
             .any(|local| local.node_name.0 == node.name)
         {
-            &self.cluster.added_parts
+            &self.annex.cluster_parts
         } else {
-            &self.configuration.added_parts
+            &self.annex.catalogue_parts
         };
         let parts = model_parts
             .chain(added.get(&node.name).into_iter().flat_map(|p| &p.0))

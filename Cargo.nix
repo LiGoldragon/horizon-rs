@@ -720,7 +720,7 @@ rec {
       };
       "horizon-lib" = rec {
         crateName = "horizon-lib";
-        version = "0.27.3";
+        version = "0.27.4";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./lib; };
         libName = "horizon_lib";

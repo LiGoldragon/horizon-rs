@@ -3,11 +3,13 @@
 
 use datom_codec::{
     Branchable, Budget, Composable, Composing, Compositional, Datom, Datomizable, Error, Form,
-    Integer,
+    Integer, Positions,
 };
 
 use super::{AuthoredClusterDefinition, AuthoredHorizonConfiguration, AuthoredHorizonDefinition};
-use crate::{ClusterDefinition, DatomDecoding, Hardware, HorizonConfiguration, NodeName};
+use crate::{
+    ClusterDefinition, DatomDecoding, Hardware, HorizonConfiguration, HorizonDefinition, NodeName,
+};
 
 impl DatomDecoding for AuthoredHorizonConfiguration {
     const BUDGET: i64 = HorizonConfiguration::BUDGET;
@@ -18,7 +20,52 @@ impl DatomDecoding for AuthoredClusterDefinition {
 }
 
 impl DatomDecoding for AuthoredHorizonDefinition {
-    const BUDGET: i64 = crate::HorizonDefinition::BUDGET;
+    const BUDGET: i64 = HorizonDefinition::BUDGET;
+}
+
+#[derive(datom_codec::Compositional)]
+struct AuthoredHorizonText {
+    configuration: AuthoredHorizonConfiguration,
+    cluster: AuthoredClusterDefinition,
+}
+
+impl Composing for AuthoredHorizonDefinition {
+    fn compose(datom: &Datom, budget: &mut Budget) -> Result<Self, Error> {
+        datom.compose_positions(budget)
+    }
+}
+
+impl Compositional for AuthoredHorizonDefinition {
+    const ARITY: Integer = AuthoredHorizonText::ARITY;
+
+    fn from_positions(positions: Positions<'_>) -> Result<Self, Error> {
+        let text = AuthoredHorizonText::from_positions(positions)?;
+        Ok(Self {
+            definition: HorizonDefinition {
+                horizon_configuration: text.configuration.configuration,
+                cluster_definition: text.cluster.cluster,
+            },
+            annex: super::HardwareAnnex {
+                hardware: text.configuration.hardware,
+                catalogue_parts: text.configuration.added_parts,
+                cluster_parts: text.cluster.added_parts,
+            },
+        })
+    }
+}
+
+impl Datomizable for AuthoredHorizonDefinition {
+    fn datomize(&self, at: datom_codec::Path) -> Datom {
+        let mut base = self.definition.datomize(at);
+        if let Form::Struct(fields) = &mut base.form
+            && let [configuration, cluster] = fields.as_mut_slice()
+        {
+            configuration.write_parts(Scope::Catalogue, &self.annex.catalogue_parts);
+            configuration.write_tail(self.annex.hardware.as_ref());
+            cluster.write_parts(Scope::Membership, &self.annex.cluster_parts);
+        }
+        base
+    }
 }
 
 impl Composing for AuthoredHorizonConfiguration {
