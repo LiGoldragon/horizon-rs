@@ -515,6 +515,7 @@ impl NodeProjection for NodeDefinition {
             memory_ceiling,
             battery_care,
             media_center: media_center.cloned(),
+            video_decoders: None,
         })
     }
 }

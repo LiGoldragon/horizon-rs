@@ -77,6 +77,23 @@ pub struct Node {
     /// The session to declare on a media center node.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub media_center: Option<MediaCenterView>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub video_decoders: Option<VideoDecoders>,
+}
+
+/// Decoder flags are read directly by CriomOS; the MPEG-2 key is mpv's name.
+#[derive(
+    rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, Default, PartialEq, Serialize,
+)]
+pub struct VideoDecoders {
+    pub av1: bool,
+    pub h264: bool,
+    pub hevc: bool,
+    pub mjpeg: bool,
+    pub mpeg2video: bool,
+    pub vc1: bool,
+    pub vp8: bool,
+    pub vp9: bool,
 }
 
 /// Which magnitudes a size reaches: `large` is true for a Large or a Max

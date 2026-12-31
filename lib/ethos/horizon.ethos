@@ -203,6 +203,18 @@ Signal
   MediaDirectory.HomePath
   MediaCenterConfiguration.{ UserName ResidentTerminal AuxiliaryTerminal MediaDirectory }
   HorizonConfiguration.{ GenericNodes DomainConfiguration Option<MediaCenterConfiguration> Option<HomeRoot> }
+  ; Authored hardware facts carried beside the archived base records.
+  PartName.String
+  DeviceName.String
+  HardwarePair.{ PartName DeviceName }
+  HardwareIdentity.[ PartName DeviceName Pair.HardwarePair ]
+  HardwareCapability.[ LeAudio DecodesH264 DecodesHevc DecodesVp8 DecodesVp9 DecodesAv1 DecodesMpeg2 DecodesMjpeg DecodesVc1 ]
+  Lc3Preset.String
+  HardwareLimit.( LargestLc3.Lc3Preset )
+  HardwareRow.{ HardwareIdentity ⟦HardwareCapability⟧ ⟦HardwareLimit⟧ }
+  ComputerModel.{ ModelName ⟦PartName⟧ }
+  AddedParts.⟦PartName⟧
+  HardwareData.{ ⟦HardwareRow⟧ ⟦ComputerModel⟧ }
   ; the composed definition: configuration and cluster
   HorizonDefinition.{ HorizonConfiguration ClusterDefinition }
   ; the configuration path and the cluster definition path

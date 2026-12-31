@@ -1933,3 +1933,95 @@ fn fixed_and_added_horizon_words_round_trip_and_project_by_their_authored_names(
         )
     }));
 }
+
+const OLD_HARDWARE_CONFIG: &str = "{ [] { criome [] } None None }";
+const HARDWARE_CLUSTER: &str = "{
+    fixture [
+      { atlas Live.{} Min Min
+        Metal.{ X86_64 { 2 Some.fixture-model None None None Some.[ fixture-added ] } }
+        { Qwerty None } { [] None None [] None } { ssh-public None None } Some.True
+        [ HardwareVideo.{} ] None }
+      { other Live.{} Min Min
+        Metal.{ X86_64 { 2 None None None None } }
+        { Qwerty None } { [] None None [] None } { ssh-public None None } Some.True [] None }
+    ] [] [] [] { Max [] [] [] } None }";
+
+#[test]
+fn authored_hardware_projects_only_node_parts_and_remains_in_the_authored_round_trip() {
+    let config = AuthoredHorizonConfiguration::decode(
+        "{ [] { criome [] } None None Some.{
+          [ { PartName.fixture-graphics [ DecodesH264 DecodesHevc ] [] }
+            { PartName.fixture-added [ DecodesVp9 DecodesMpeg2 ] [] }
+            { PartName.unrelated [ DecodesVc1 ] [] }
+            { DeviceName.fixture-device [ DecodesAv1 ] [] }
+            { Pair.{ fixture-graphics fixture-device } [ DecodesVp8 ] [ LargestLc3.48_4 ] } ]
+          [ { fixture-model [ fixture-graphics ] } ] } }",
+    )
+    .expect("hardware catalogue");
+    let cluster = AuthoredClusterDefinition::decode(HARDWARE_CLUSTER).expect("hardware cluster");
+    let definition = AuthoredHorizonComposing::compose(config, cluster).expect("compose");
+    let authored = definition.datomize(vec![]).protosize().compact();
+    let received = AuthoredHorizonDefinition::decode(&authored).expect("read composed proposal");
+    assert_eq!(received, definition);
+    assert!(HorizonDefinition::decode(&authored).is_err());
+    let projected = serde_json::to_value(received.project("atlas").expect("target")).unwrap();
+    let flags = serde_json::json!({
+        "av1": false, "h264": true, "hevc": true, "mjpeg": false, "mpeg2video": true,
+        "vc1": false, "vp8": false, "vp9": true
+    });
+    assert_eq!(projected["node"]["videoDecoders"], flags);
+    assert!(
+        projected["exNodes"]["other"]["videoDecoders"]
+            .as_object()
+            .unwrap()
+            .values()
+            .all(|v| v == &false)
+    );
+    assert!(
+        projected["node"]["capabilities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|capability| capability["kind"] == "hardwareVideo")
+    );
+}
+
+#[test]
+fn absent_and_explicit_none_keep_the_exact_predecessor_write_shape() {
+    let legacy_cluster = HARDWARE_CLUSTER.replace(" Some.[ fixture-added ]", "");
+    let legacy = format!("{{ {OLD_HARDWARE_CONFIG} {legacy_cluster} }}");
+    let legacy = HorizonDefinition::decode(&legacy).unwrap();
+    let canonical = legacy.datomize(vec![]).protosize().compact();
+
+    let explicit_config = "{ [] { criome [] } None None None }";
+    let explicit_cluster = HARDWARE_CLUSTER.replace("Some.[ fixture-added ]", "None");
+    let explicit = format!("{{ {explicit_config} {explicit_cluster} }}");
+    for text in [&canonical, &explicit] {
+        let authored = AuthoredHorizonDefinition::decode(text).unwrap();
+        assert!(!authored.has_hardware_data());
+        assert_eq!(authored.datomize(vec![]).protosize().compact(), canonical);
+        assert_eq!(HorizonDefinition::from(authored.clone()), legacy);
+        assert!(
+            authored
+                .project("atlas")
+                .unwrap()
+                .node
+                .video_decoders
+                .is_none()
+        );
+    }
+
+    for bad in [
+        explicit.replace("None None None }", "None None None None }"),
+        explicit.replace(
+            "Some.fixture-model None None None None",
+            "Some.fixture-model None None None None None",
+        ),
+        explicit.replace(
+            "Some.fixture-model None None None None",
+            "Some.fixture-model None None None []",
+        ),
+    ] {
+        assert!(AuthoredHorizonDefinition::decode(&bad).is_err(), "{bad}");
+    }
+}

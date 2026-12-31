@@ -4,7 +4,8 @@ use std::process::ExitCode;
 
 use datom_codec::Datomizable;
 use horizon_lib::{
-    ClusterDefinition, Composing, CompositionCommand, DatomDecoding, HorizonConfiguration,
+    AuthoredClusterDefinition, AuthoredHorizonComposing, AuthoredHorizonConfiguration,
+    CompositionCommand, DatomDecoding,
 };
 use protos::{Compactable, Protosizable};
 
@@ -32,7 +33,7 @@ fn main() -> ExitCode {
         }
     };
     let configuration = match std::fs::read_to_string(&request.first_string) {
-        Ok(text) => match HorizonConfiguration::decode(&text) {
+        Ok(text) => match AuthoredHorizonConfiguration::decode(&text) {
             Ok(configuration) => configuration,
             Err(error) => {
                 eprintln!("error: parse HorizonConfiguration: {error}");
@@ -45,7 +46,7 @@ fn main() -> ExitCode {
         }
     };
     let cluster = match std::fs::read_to_string(&request.second_string) {
-        Ok(text) => match ClusterDefinition::decode(&text) {
+        Ok(text) => match AuthoredClusterDefinition::decode(&text) {
             Ok(cluster) => cluster,
             Err(error) => {
                 eprintln!("error: parse ClusterDefinition: {error}");

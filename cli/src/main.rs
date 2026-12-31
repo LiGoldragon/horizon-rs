@@ -4,7 +4,7 @@ use std::io::{Read, Write};
 use std::process::ExitCode;
 
 use clap::Parser;
-use horizon_lib::{DatomDecoding, HorizonDefinition, Projecting};
+use horizon_lib::{AuthoredHorizonDefinition, AuthoredHorizonProjecting, DatomDecoding};
 
 #[derive(Parser)]
 #[command(
@@ -23,7 +23,7 @@ fn main() -> ExitCode {
         eprintln!("error: read stdin: {error}");
         return ExitCode::from(2);
     }
-    let definition = match HorizonDefinition::decode(&text) {
+    let definition = match AuthoredHorizonDefinition::decode(&text) {
         Ok(definition) => definition,
         Err(error) => {
             eprintln!("error: parse horizon definition: {error}");

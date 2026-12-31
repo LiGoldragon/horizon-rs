@@ -1,10 +1,12 @@
 //! Horizon's typed Datom definition, resolution, and viewpoint projection.
 
 pub mod artifacts;
+mod authored;
 pub mod generated;
 pub mod model;
 pub mod projection;
 
+pub use authored::*;
 pub use generated::horizon::*;
 pub use model::*;
 pub use projection::*;
