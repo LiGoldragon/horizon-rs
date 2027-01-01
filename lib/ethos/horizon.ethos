@@ -215,6 +215,16 @@ Signal
   ComputerModel.{ ModelName ⟦PartName⟧ }
   AddedParts.⟦PartName⟧
   HardwareData.{ ⟦HardwareRow⟧ ⟦ComputerModel⟧ }
+  ; Optional membership tail: work limits of the named nodes, by account.
+  LoginShell.String
+  SshAccount.{ UserName Option<LoginShell> }
+  OutsideCommand.String
+  OutsideCommands.⟦OutsideCommand⟧
+  SwapMax.Integer
+  MarkedJobMax.Percent
+  Recovery.Percent
+  WorkMemoryBudget.{ NodeName Shared.Percent Job.Percent Option<MarkedJobMax> Option<Recovery> Option<SwapMax> ⟦SshAccount⟧ Option<OutsideCommands> }
+  WorkMemoryBudgets.⟦WorkMemoryBudget⟧
   ; the composed definition: configuration and cluster
   HorizonDefinition.{ HorizonConfiguration ClusterDefinition }
   ; the configuration path and the cluster definition path

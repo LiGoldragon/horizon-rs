@@ -516,6 +516,7 @@ impl NodeProjection for NodeDefinition {
             battery_care,
             media_center: media_center.cloned(),
             video_decoders: None,
+            work_memory_budget: None,
         })
     }
 }

@@ -79,6 +79,24 @@ pub struct Node {
     pub media_center: Option<MediaCenterView>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub video_decoders: Option<VideoDecoders>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub work_memory_budget: Option<WorkMemoryBudgetView>,
+}
+
+#[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkMemoryBudgetView {
+    pub shared_percent: i64,
+    pub job_percent: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub marked_job_max_percent: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovery_percent: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub swap_max: Option<i64>,
+    pub ssh_accounts: BTreeMap<String, Option<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outside_commands: Option<Vec<String>>,
 }
 
 /// Decoder flags are read directly by CriomOS; the MPEG-2 key is mpv's name.

@@ -1,4 +1,4 @@
-//! Extend only the two declared positional tails. Strip those tails before
+//! Extend only the declared positional tails. Strip those tails before
 //! composing the unchanged records, and omit them when they have no value.
 
 use datom_codec::{
@@ -45,10 +45,11 @@ impl Compositional for AuthoredHorizonDefinition {
                 horizon_configuration: text.configuration.configuration,
                 cluster_definition: text.cluster.cluster,
             },
-            annex: super::HardwareAnnex {
+            annex: super::ProjectionAnnex {
                 hardware: text.configuration.hardware,
                 catalogue_parts: text.configuration.added_parts,
                 cluster_parts: text.cluster.added_parts,
+                work_memory_budgets: text.cluster.work_memory_budgets,
             },
         })
     }
@@ -63,6 +64,7 @@ impl Datomizable for AuthoredHorizonDefinition {
             configuration.write_parts(Scope::Catalogue, &self.annex.catalogue_parts);
             configuration.write_tail(self.annex.hardware.as_ref());
             cluster.write_parts(Scope::Membership, &self.annex.cluster_parts);
+            cluster.write_tail(self.annex.work_memory_budgets.as_ref());
         }
         base
     }
@@ -93,9 +95,11 @@ impl Datomizable for AuthoredHorizonConfiguration {
 impl Composing for AuthoredClusterDefinition {
     fn compose(datom: &Datom, budget: &mut Budget) -> Result<Self, Error> {
         let mut base = datom.clone();
+        let work_memory_budgets = base.take_tail(ClusterDefinition::ARITY, budget)?;
         let added_parts = base.take_parts(Scope::Membership, budget)?;
         Ok(Self {
             cluster: base.compose(budget)?,
+            work_memory_budgets,
             added_parts,
         })
     }
@@ -105,6 +109,7 @@ impl Datomizable for AuthoredClusterDefinition {
     fn datomize(&self, at: datom_codec::Path) -> Datom {
         let mut base = self.cluster.datomize(at);
         base.write_parts(Scope::Membership, &self.added_parts);
+        base.write_tail(self.work_memory_budgets.as_ref());
         base
     }
 }

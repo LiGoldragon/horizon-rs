@@ -4,6 +4,8 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum Error {
+    #[error("node {node:?} has duplicate or invalid work memory limits or SSH accounts")]
+    InvalidWorkMemoryBudget { node: String },
     #[error("user {user:?} declares UsageBeat on node {node:?} without AgentStack there")]
     UsageBeatWithoutAgentStack { user: String, node: String },
     #[error("user {user:?} declares UsageBeat on both {first:?} and {second:?}")]

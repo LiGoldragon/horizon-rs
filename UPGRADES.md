@@ -1,3 +1,20 @@
+# 0.28.0 — Work memory alongside hardware projection
+
+The cluster may append one position after its Home root:
+`Some.[ { node shared job markedMax recovery swapBytes accounts outsideCommands } ]`.
+The first two limits are integer percentages; the next three are options.
+Accounts are pairs of user name and optional login shell. Omit the entire
+position when no policy is authored. The writer emits no placeholder.
+In JSON absent limits and commands stay absent, while an explicit empty
+command list overrides the consumer's exceptions.
+
+A membership without this position keeps its preceding canonical text.
+The base HorizonDefinition is unchanged. The boxed projection annex and
+the archived projected Node change layout: renew owner clients and servers
+together. Use has_projection_data, not has_hardware_data, when retaining
+an authored definition for projection. Renew all readers before writing
+a populated membership. To return, withdraw that position first.
+
 # 0.27.0 — Local mounts alongside microphone setters
 
 Append `LocalMounts` as UserDefinition position 13, after microphone

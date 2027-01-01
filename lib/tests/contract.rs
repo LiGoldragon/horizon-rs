@@ -2033,3 +2033,82 @@ fn only_an_omitted_hardware_tail_keeps_the_exact_predecessor_shape() {
         assert!(AuthoredHorizonDefinition::decode(&bad).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn work_limits_belong_to_the_selected_account_without_enabling_video() {
+    let base = definition(vec![text("live-install")], vec![installation()]);
+    let old = encode(&base);
+    let plain = AuthoredHorizonDefinition::decode(&old).unwrap();
+    assert!(!plain.has_projection_data());
+    assert_eq!(plain.datomize(vec![]).protosize().compact(), old);
+    let unbounded = serde_json::to_value(plain.project("zeus").unwrap()).unwrap();
+    assert!(unbounded["node"].get("workMemoryBudget").is_none());
+    let config = base
+        .horizon_configuration
+        .datomize(vec![])
+        .protosize()
+        .compact();
+    let cluster = base
+        .cluster_definition
+        .datomize(vec![])
+        .protosize()
+        .compact();
+    let prefix = cluster.strip_suffix('}').unwrap();
+    let row = "{ zeus 28 16 Some.28 Some.3 Some.0 [ { li None } ] None }";
+    let with = |rows: &str| format!("{prefix} Some.[ {rows} ] }}");
+    let compose = |membership: &str| {
+        AuthoredHorizonConfiguration::decode(&config)
+            .unwrap()
+            .compose(AuthoredClusterDefinition::decode(membership).unwrap())
+    };
+    let authored = compose(&with(row)).unwrap();
+    let wire = authored.datomize(vec![]).protosize().compact();
+    let restored = AuthoredHorizonDefinition::decode(&wire).unwrap();
+    assert_eq!(restored, authored);
+    assert!(restored.has_projection_data());
+    assert!(!restored.has_hardware_data());
+    let expected = serde_json::json!({
+        "sharedPercent":28, "jobPercent":16, "markedJobMaxPercent":28,
+        "recoveryPercent":3, "swapMax":0, "sshAccounts":{"li":null}
+    });
+    let mut node = serde_json::to_value(restored.project("zeus").unwrap()).unwrap();
+    assert_eq!(
+        node["node"]
+            .as_object_mut()
+            .unwrap()
+            .remove("workMemoryBudget"),
+        Some(expected.clone())
+    );
+    assert_eq!(node, unbounded);
+    let remote = restored.project("live-install").unwrap();
+    assert!(remote.node.work_memory_budget.is_none());
+    assert_eq!(
+        serde_json::to_value(&remote.ex_nodes["zeus"].work_memory_budget).unwrap(),
+        expected
+    );
+
+    let sparse = compose(&with(
+        "{ zeus 28 16 None None None [ { li Some./bin/sh } ] Some.[] }",
+    ))
+    .unwrap();
+    let view = serde_json::to_value(sparse.project("zeus").unwrap()).unwrap();
+    assert_eq!(
+        view["node"]["workMemoryBudget"],
+        serde_json::json!({
+            "sharedPercent":28, "jobPercent":16, "sshAccounts":{"li":"/bin/sh"}, "outsideCommands":[]
+        })
+    );
+    assert!(AuthoredClusterDefinition::decode(&format!("{prefix} None }}")).is_err());
+    for invalid in [
+        format!("{row} {row}"),
+        row.replace("zeus", "missing"),
+        row.replace("28 16", "16 16"),
+        row.replace("Some.28", "Some.29"),
+        row.replace("Some.3", "Some.0"),
+        row.replace("Some.0", "Some.-1"),
+        row.replace("li None", "absent None"),
+        row.replace("{ li None }", "{ li None } { li None }"),
+    ] {
+        assert!(compose(&with(&invalid)).is_err(), "{invalid}");
+    }
+}

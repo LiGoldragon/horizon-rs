@@ -1,4 +1,4 @@
-//! The authored Horizon carries the hardware facts beside the original archive.
+//! The authored Horizon carries projection facts beside the original archive.
 //! Matrix and startup configuration still use the original types.
 
 use std::collections::BTreeMap;
@@ -6,11 +6,13 @@ use std::collections::BTreeMap;
 use crate::{
     AddedParts, ClusterDefinition, Composing, Error, HardwareCapability, HardwareData,
     HardwareIdentity, Horizon, HorizonConfiguration, HorizonDefinition, Node, Projecting,
-    VideoDecoders,
+    VideoDecoders, WorkMemoryBudgets,
 };
 
 #[cfg(feature = "datom")]
 mod text;
+mod work;
+use work::ValidatingBudgets;
 
 type NodeParts = BTreeMap<String, AddedParts>;
 
@@ -24,16 +26,18 @@ pub struct AuthoredHorizonConfiguration {
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AuthoredClusterDefinition {
     pub cluster: ClusterDefinition,
+    work_memory_budgets: Option<WorkMemoryBudgets>,
     added_parts: NodeParts,
 }
 
 #[derive(
     rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash,
 )]
-struct HardwareAnnex {
+struct ProjectionAnnex {
     hardware: Option<HardwareData>,
     catalogue_parts: NodeParts,
     cluster_parts: NodeParts,
+    work_memory_budgets: Option<WorkMemoryBudgets>,
 }
 
 #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
@@ -42,14 +46,14 @@ pub struct AuthoredHorizonDefinition {
     // The owner signal carries both deployment requests and greetings in the
     // same archive root. Keep the variable proposal facts out of that root.
     #[rkyv(with = rkyv::with::AsBox)]
-    annex: HardwareAnnex,
+    annex: ProjectionAnnex,
 }
 
 impl From<HorizonDefinition> for AuthoredHorizonDefinition {
     fn from(definition: HorizonDefinition) -> Self {
         Self {
             definition,
-            annex: HardwareAnnex::default(),
+            annex: ProjectionAnnex::default(),
         }
     }
 }
@@ -72,18 +76,23 @@ impl AuthoredHorizonComposing for AuthoredHorizonConfiguration {
         self,
         cluster: AuthoredClusterDefinition,
     ) -> Result<AuthoredHorizonDefinition, Error> {
-        self.configuration
+        let base = self
+            .configuration
             .clone()
             .compose(cluster.cluster.clone())?;
+        if let Some(budgets) = &cluster.work_memory_budgets {
+            budgets.validate(&base.resolve()?)?;
+        }
         Ok(AuthoredHorizonDefinition {
             definition: HorizonDefinition {
                 horizon_configuration: self.configuration,
                 cluster_definition: cluster.cluster,
             },
-            annex: HardwareAnnex {
+            annex: ProjectionAnnex {
                 hardware: self.hardware,
                 catalogue_parts: self.added_parts,
                 cluster_parts: cluster.added_parts,
+                work_memory_budgets: cluster.work_memory_budgets,
             },
         })
     }
@@ -91,6 +100,7 @@ impl AuthoredHorizonComposing for AuthoredHorizonConfiguration {
 
 pub trait AuthoredHorizonProjecting {
     fn has_hardware_data(&self) -> bool;
+    fn has_projection_data(&self) -> bool;
     fn project(&self, node: &str) -> Result<Horizon, Error>;
 }
 
@@ -101,12 +111,26 @@ impl AuthoredHorizonProjecting for AuthoredHorizonDefinition {
             || !self.annex.cluster_parts.is_empty()
     }
 
+    fn has_projection_data(&self) -> bool {
+        self.has_hardware_data() || self.annex.work_memory_budgets.is_some()
+    }
+
     fn project(&self, node: &str) -> Result<Horizon, Error> {
         let mut view = self.definition.project(node)?;
         if self.has_hardware_data() {
             view.node.video_decoders = Some(self.video_decoders(&view.node));
             for peer in view.ex_nodes.values_mut() {
                 peer.video_decoders = Some(self.video_decoders(peer));
+            }
+        }
+        if let Some(budgets) = &self.annex.work_memory_budgets {
+            budgets.validate(&self.definition.resolve()?)?;
+            for row in &budgets.0 {
+                if row.node_name.0 == view.node.name {
+                    view.node.work_memory_budget = Some(row.into());
+                } else if let Some(peer) = view.ex_nodes.get_mut(&row.node_name.0) {
+                    peer.work_memory_budget = Some(row.into());
+                }
             }
         }
         Ok(view)
